@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>텍사스 홀덤</title>
+  <title>홀덤 · 원카드 · 인디안 포커</title>
   <style>
     :root {
       --bg-outer: #06100c;
@@ -285,6 +285,84 @@
     .rank-name { font-weight: 800; color: var(--gold); }
     .rank-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
     .rank-ex { font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap; }
+
+    /* ===== 게임 선택 탭 ===== */
+    .game-tabs { display: flex; gap: 4px; flex-shrink: 0; }
+    .game-tab {
+      flex: 1; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+      color: var(--text-dim); font-size: 11px; font-weight: 800; padding: 6px 4px;
+      border-radius: 10px; cursor: pointer; white-space: nowrap;
+    }
+    .game-tab.active {
+      background: rgba(245, 196, 81, 0.18); color: var(--gold); border-color: rgba(245, 196, 81, 0.55);
+    }
+
+    /* ===== 원카드 ===== */
+    .hero-cards.wrap { flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 340px; }
+    .hand-card-wrap { border-radius: 6px; transition: transform 0.12s, opacity 0.12s; }
+    .hand-card-wrap .card { width: 40px; height: 56px; padding: 3px 3px; }
+    .hand-card-wrap .card-rank { font-size: 11px; }
+    .hand-card-wrap .card-suit { font-size: 15px; }
+    .hand-card-wrap.playable { cursor: pointer; box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(245, 196, 81, 0.5); transform: translateY(-4px); }
+    .hand-card-wrap.dim { opacity: 0.5; }
+    .card.joker { background: linear-gradient(135deg, #ffffff, #f1f5f9); }
+    .card.joker .card-suit { font-size: 20px; }
+    .card.joker .card-rank { font-size: 8px; letter-spacing: -0.02em; }
+    .card.joker.red { color: #b91c1c; }
+    .card.joker.black { color: #111827; }
+    .card.joker.hero-card .card-rank { font-size: 10px; }
+    .oc-seat { min-width: 92px; }
+    .seat-badge.warn { background: #b91c1c; border-color: #fca5a5; color: #fff; animation: pulseGlow 0.8s infinite alternate; }
+    .seat-badge.play { background: #334155; }
+    .seat-badge.draw { background: #0f766e; border-color: #2dd4bf; }
+    .seat-badge.onecard { background: #b45309; border-color: #fbbf24; }
+    @keyframes pulseGlow { from { box-shadow: 0 0 0 rgba(252, 165, 165, 0.2); } to { box-shadow: 0 0 10px rgba(252, 165, 165, 0.9); } }
+    .oc-center { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+    .oc-pile { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .oc-label { font-size: 10px; color: var(--text-dim); font-weight: 800; }
+    .oc-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 76px; }
+    .oc-dir { font-size: 11px; font-weight: 800; color: #a7f3d0; }
+    .oc-suit-pill { font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+    .oc-suit-pill b { font-size: 15px; }
+    .oc-attack { font-size: 13px; font-weight: 900; color: #fecaca; background: #7f1d1d; border: 1px solid #fca5a5; border-radius: 999px; padding: 3px 10px; animation: pulseGlow 0.8s infinite alternate; }
+    .oc-wait-hint { font-size: 12px; font-weight: 700; color: var(--text-dim); text-align: center; padding: 12px 6px; }
+    .btn-take { background: #7f1d1d; color: #ffffff; border: 1px solid #fca5a5; }
+    .btn-declare { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1b1202; }
+    .btn-declare.pulse { animation: pulseGlow 0.7s infinite alternate; }
+    .btn-catch { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #ffffff; }
+    .suit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .suit-btn {
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08); color: #f8fafc;
+      border-radius: 12px; padding: 14px 8px; font-size: 30px; font-weight: 900; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .suit-btn span { font-size: 11px; font-weight: 800; color: var(--text-dim); }
+    .suit-btn.red { color: #f87171; }
+    .suit-btn.black { color: #f8fafc; }
+
+    /* ===== 인디안 포커 ===== */
+    .ic-seat { min-width: 92px; }
+    .ic-card-row { display: flex; justify-content: center; margin-top: 4px; }
+    .ic-card {
+      width: 38px; height: 50px; border-radius: 7px; background: #f8fafc; color: #0f172a;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900;
+      font-family: 'JetBrains Mono', monospace; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+    }
+    .ic-card.folded { opacity: 0.45; }
+    .ic-card.empty { background: rgba(255, 255, 255, 0.08); color: var(--text-dim); box-shadow: none; }
+    .ic-forehead-card {
+      width: 62px; height: 88px; border-radius: 10px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px; font-weight: 900;
+      background: linear-gradient(135deg, var(--card-back) 25%, var(--card-back-accent) 25%, var(--card-back-accent) 50%, var(--card-back) 50%, var(--card-back) 75%, var(--card-back-accent) 75%);
+      background-size: 12px 12px; border: 2px solid #e2e8f0; color: #fff;
+    }
+    .ic-forehead-card span { font-size: 30px; font-family: 'JetBrains Mono', monospace; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7); }
+    .ic-forehead-card small { font-size: 9px; font-weight: 800; background: rgba(0, 0, 0, 0.55); padding: 1px 6px; border-radius: 999px; }
+    .ic-forehead-card.revealed {
+      background: #f8fafc; color: #0f172a; border: 2px solid var(--gold); font-size: 40px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .ic-hint { font-size: 12px; font-weight: 800; color: #fde68a; text-align: center; padding: 4px 10px; background: rgba(0, 0, 0, 0.35); border-radius: 999px; border: 1px solid rgba(245, 196, 81, 0.3); }
   </style>
 </head>
 <body>
@@ -301,6 +379,12 @@
       </div>
     </div>
 
+    <div class="game-tabs" id="gameTabs">
+      <button class="game-tab active" data-game="holdem" type="button">🃏 텍사스 홀덤</button>
+      <button class="game-tab" data-game="onecard" type="button">🎴 원카드</button>
+      <button class="game-tab" data-game="indian" type="button">🪶 인디안 포커</button>
+    </div>
+
     <div class="room-bar" id="roomBar" style="display:none;">
       <span>방 코드 <span class="room-code-chip" id="roomCodeChip">------</span> <span style="font-size:11px;color:var(--text-dim)" id="roomCount"></span></span>
       <span style="display:flex;gap:5px;">
@@ -312,8 +396,8 @@
 
     <div class="lobby-screen" id="lobbyScreen">
       <div class="lobby-inner">
-        <div class="lobby-title">🃏 친구랑 같이 홀덤</div>
-        <div class="lobby-sub">방을 만들거나, 친구에게 받은 6자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.</div>
+        <div class="lobby-title" id="lobbyTitle">🃏 친구랑 같이 홀덤</div>
+        <div class="lobby-sub" id="lobbySub">방을 만들거나, 친구에게 받은 6자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.</div>
         <div class="lobby-card">
           <div class="lobby-label">내 닉네임</div>
           <input class="nick-input" id="lobbyNick" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off" />
@@ -344,7 +428,7 @@
           <div class="waiting-list" id="waitingList"></div>
         </div>
         <div class="street-label" id="streetLabel">PREFLOP</div>
-        <div class="pot-pill"><span>POT</span><span class="pot-amount" id="potAmount">0</span></div>
+        <div class="pot-pill"><span id="potLabel">POT</span><span class="pot-amount" id="potAmount">0</span></div>
         <div class="community-cards" id="communityCards"></div>
         <div class="status-banner" id="statusBanner">게임을 시작합니다</div>
       </div>
@@ -378,14 +462,33 @@
   <div class="modal-backdrop" id="guideModal">
     <div class="modal">
       <div class="modal-head">
-        <span>🃏 텍사스 홀덤 족보 (높은 순)</span>
+        <span id="guideTitle">🃏 텍사스 홀덤 족보 (높은 순)</span>
         <button class="icon-btn" id="btnCloseGuide" type="button">닫기</button>
       </div>
       <div class="modal-body" id="guideBody"></div>
     </div>
   </div>
 
-  <script>
+  <div class="modal-backdrop" id="suitModal">
+    <div class="modal" style="max-width:320px;">
+      <div class="modal-head">
+        <span>7 — 무늬 선택</span>
+        <button class="icon-btn" id="btnCloseSuit" type="button">취소</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--text-dim);text-align:center;">다음 사람이 내야 할 무늬를 정하세요.</div>
+        <div class="suit-grid">
+          <button class="suit-btn red" data-suit="h" type="button">♥<span>하트</span></button>
+          <button class="suit-btn red" data-suit="d" type="button">♦<span>다이아</span></button>
+          <button class="suit-btn black" data-suit="s" type="button">♠<span>스페이드</span></button>
+          <button class="suit-btn black" data-suit="c" type="button">♣<span>클럽</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as EG from './engine.js';
     (() => {
       const SUITS = ['s', 'h', 'd', 'c'];
       const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -403,6 +506,44 @@
         ['원페어', '같은 숫자 2장', 'A♠ A♥ K♦ 8♣ 3♠'],
         ['하이카드', '가장 높은 카드', 'A♠ Q♦ 9♣ 6♥ 2♠']
       ];
+      const GUIDE_ONECARD = [
+        ['기본', '같은 무늬 또는 같은 숫자 카드를 내세요', '♠7 → ♠K / ♥7'],
+        ['공격 카드', '다음 사람에게 카드를 누적해서 받게 함', '2:+2 · A:+3'],
+        ['♠A · 조커', '강공격! 조커는 아무 때나 낼 수 있음', '♠A +5 · 흑백 +5 · 컬러 +7'],
+        ['공격 방어', '직전 공격 이상의 공격 카드로 방어(누적)하거나 받기', '2 → 2 = +4장'],
+        ['7', '무늬를 지정해 다음 사람을 제한', '7 → ♥ 지정'],
+        ['J · Q · K', 'J 점프 · Q 방향 전환 · K 한 번 더', 'J=건너뛰기'],
+        ['원카드!', '손패 1장이 되면 즉시 선언! 안 하면 지적 시 +1장', '🔔 원카드!'],
+        ['파산', '16장 이상 모으면 탈락 · 덱 소진 시 바닥 카드 리셔플', '최대 16장']
+      ];
+      const GUIDE_INDIAN = [
+        ['준비', '각자 앤티 50칩을 내고 1~10 카드 1장을 이마에 꽂아요', '앤티 50'],
+        ['보이는 카드', '내 카드는 나만 못 보고, 상대 카드는 다 보여요', '내 카드 = ?'],
+        ['베팅', '체크 · 콜 · 레이즈 · 다이(폴드)', '최소 레이즈 50'],
+        ['다이 페널티', '다이할 때 이마에 10이었으면 추가 페널티 -500칩!', '😱 10 → -500'],
+        ['쇼다운', '모두 카드 공개 → 가장 높은 숫자가 팟 획득 (동률은 분배)', '10 👑 최강'],
+        ['리바이', '칩이 부족하면 다음 판 시작 시 자동으로 1,000칩 충전', '🪙 1,000']
+      ];
+      const GAME_META = {
+        holdem: {
+          lobbyTitle: '🃏 친구랑 같이 홀덤',
+          sub: '방을 만들거나, 친구에게 받은 6자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.',
+          create: '🏠 홀덤 방 만들기',
+          guideTitle: '🃏 텍사스 홀덤 족보 (높은 순)'
+        },
+        onecard: {
+          lobbyTitle: '🎴 친구랑 같이 원카드',
+          sub: '52장 + 조커 2장 · 같은 무늬/숫자를 내고 먼저 손패를 다 비우면 승리!<br>2~4인은 7장, 5~6인은 5장으로 시작 · 최대 6명',
+          create: '🏠 원카드 방 만들기',
+          guideTitle: '🎴 원카드 규칙'
+        },
+        indian: {
+          lobbyTitle: '🪶 친구랑 같이 인디안 포커',
+          sub: '1~10 숫자 카드 2벌(20장) · 내 이마의 카드는 나에게 안 보여요!<br>상대 카드를 보고 베팅하거나 다이하세요 · 최대 6명',
+          create: '🏠 인디안 포커 방 만들기',
+          guideTitle: '🪶 인디안 포커 규칙'
+        }
+      };
 
       function esc(str) {
         return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -503,6 +644,20 @@
       function cardHTML(card, { mini = false, hero = false, faceDown = false, highlight = false } = {}) {
         if (!card) return `<div class="card placeholder"></div>`;
         if (faceDown || card.hidden) return `<div class="card back ${mini ? 'mini' : ''} ${hero ? 'hero-card' : ''}"></div>`;
+        if (card.s === 'jb' || card.s === 'jc') {
+          const isCol = card.s === 'jc';
+          return `
+            <div class="card joker ${isCol ? 'red' : 'black'} ${mini ? 'mini' : ''} ${hero ? 'hero-card' : ''} ${highlight ? 'highlight' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="card-rank">JOKER</span>
+              </div>
+              <div class="card-suit">${isCol ? '🌈' : '🃏'}</div>
+              <div style="display:flex;justify-content:flex-end;">
+                <span class="card-corner-suit">${isCol ? '+7' : '+5'}</span>
+              </div>
+            </div>
+          `;
+        }
         const isRed = card.s === 'h' || card.s === 'd';
         return `
           <div class="card ${isRed ? 'red' : 'black'} ${mini ? 'mini' : ''} ${hero ? 'hero-card' : ''} ${highlight ? 'highlight' : ''}">
@@ -520,9 +675,16 @@
 
       // ================== 모드 전환 상태 ==================
       let appMode = 'ai'; // 'ai' | 'multi'
+      let gameType = 'holdem'; // 'holdem' | 'onecard' | 'indian'
+      try {
+        const g0 = localStorage.getItem('holdem_game');
+        if (['holdem', 'onecard', 'indian'].includes(g0)) gameType = g0;
+      } catch (_) {}
       let pollTimer = null;
       let multiState = null;
       let lastMultiJson = '';
+      let ocTimer = null, ocCatchTimer = null, icTimer = null;
+      let currentOCHandlers = null;
 
       // ================== AI 모드 엔진 ==================
       const START_CHIPS = 1000;
@@ -692,7 +854,7 @@
       }
 
       function renderAI() {
-        if (appMode !== 'ai') return;
+        if (appMode !== 'ai' || gameType !== 'holdem') return;
         const inHandAI = aiStreet === 'preflop' || aiStreet === 'flop' || aiStreet === 'turn' || aiStreet === 'river';
         renderTable({
           players: aiPlayers.map((p, i) => ({ ...p, isMe: i === 0 })),
@@ -822,13 +984,19 @@
         roomCode = code;
         playerToken = token;
         multiState = state;
+        const g = (state && state.game) || 'holdem';
+        if (['holdem', 'onecard', 'indian'].includes(g)) {
+          gameType = g;
+          try { localStorage.setItem('holdem_game', g); } catch (_) {}
+          updateGameUI();
+        }
         saveToken(code, token);
         try { localStorage.setItem(ROOM_KEY, code); } catch (_) {}
         setUrlRoom(code);
         appMode = 'multi';
         document.getElementById('tabMulti').classList.add('active');
         document.getElementById('tabAI').classList.remove('active');
-        clearTimeout(aiTimer);
+        clearTimeout(aiTimer); clearTimeout(ocTimer); clearTimeout(ocCatchTimer); clearTimeout(icTimer);
         showRoomChrome();
         renderMulti();
         startPolling();
@@ -855,7 +1023,7 @@
         multiBusy = true;
         document.getElementById('lobbyError').textContent = '';
         try {
-          const data = await api('api/room', 'POST', { name: nicknameFromInput() });
+          const data = await api('api/room', 'POST', { name: nicknameFromInput(), game: gameType });
           await enterRoom(data.code, data.token, data.state);
         } catch (e) {
           document.getElementById('lobbyError').textContent = e.message || '방을 만들지 못했어요';
@@ -985,6 +1153,32 @@
 
       function renderMulti() {
         if (appMode !== 'multi' || !multiState) return;
+        const g = multiState.game || 'holdem';
+        if (g === 'onecard') {
+          renderOneCard(multiState, {
+            onNext: multiStart,
+            onPlay: (cardId, suit) => multiAction({ type: 'play', cardId, suit }),
+            onTake: () => multiAction({ type: 'take' }),
+            onDraw: () => multiAction({ type: 'draw' }),
+            onDeclare: () => multiAction({ type: 'onecard' }),
+            onCatch: () => multiAction({ type: 'catch' })
+          });
+          return;
+        }
+        if (g === 'indian') {
+          renderIndian(multiState, {
+            onNext: multiStart,
+            onFold: () => multiAction({ type: 'fold' }),
+            onCall: () => {
+              const me = multiState.players.find(p => p.isMe);
+              if (!me) return;
+              const toCall = Math.max(0, multiState.currentBet - me.bet);
+              multiAction({ type: toCall === 0 ? 'check' : 'call' });
+            },
+            onRaise: (amt) => multiAction({ type: 'raise', amount: amt })
+          });
+          return;
+        }
         renderTable({ ...multiState, revealAll: false }, {
           onNext: multiStart,
           onFold: () => multiAction({ type: 'fold' }),
@@ -1017,28 +1211,32 @@
         showToast(ok ? '초대 링크를 복사했어요! 친구에게 보내 보세요 🔗' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요');
       }
 
+      function renderWaitingBox(st) {
+        const waitingBox = document.getElementById('waitingBox');
+        if (!waitingBox) return;
+        if (st.street === 'lobby' && appMode === 'multi' && roomCode) {
+          waitingBox.style.display = 'flex';
+          document.getElementById('waitCode').textContent = roomCode;
+          document.getElementById('waitLink').textContent = inviteLinkFor(roomCode);
+          const meHost = !!(st.players.find(p => p.isMe && p.isHost));
+          document.getElementById('waitingList').innerHTML = st.players.map(p => `<span class="waiting-pill">${esc(p.name)}${p.isHost ? ' 👑' : (meHost ? ` <button type="button" data-kick="${esc(p.id)}" style="background:none;border:none;color:#fda4af;cursor:pointer;font-weight:900;padding:0 2px;">✕</button>` : '')}</span>`).join('');
+          document.querySelectorAll('#waitingList [data-kick]').forEach(btn => {
+            btn.onclick = () => kickPlayer(btn.dataset.kick);
+          });
+        } else {
+          waitingBox.style.display = 'none';
+        }
+      }
+
       // ================== 공통 테이블 렌더 ==================
       function renderTable(st, handlers) {
         document.getElementById('blindBadge').textContent = `${st.sb} / ${st.bb}${st.handCount ? ' · #' + st.handCount : ''}`;
+        document.getElementById('potLabel').textContent = 'POT';
+        document.getElementById('heroCards').className = 'hero-cards';
         document.getElementById('streetLabel').textContent = st.street === 'showdown' ? 'SHOWDOWN' : st.street.toUpperCase();
         document.getElementById('potAmount').textContent = (st.pot || 0).toLocaleString();
         document.getElementById('statusBanner').textContent = st.banner || '';
-
-        const waitingBox = document.getElementById('waitingBox');
-        if (waitingBox) {
-          if (st.street === 'lobby' && appMode === 'multi' && roomCode) {
-            waitingBox.style.display = 'flex';
-            document.getElementById('waitCode').textContent = roomCode;
-            document.getElementById('waitLink').textContent = inviteLinkFor(roomCode);
-            const meHost = !!(st.players.find(p => p.isMe && p.isHost));
-            document.getElementById('waitingList').innerHTML = st.players.map(p => `<span class="waiting-pill">${esc(p.name)}${p.isHost ? ' 👑' : (meHost ? ` <button type="button" data-kick="${esc(p.id)}" style="background:none;border:none;color:#fda4af;cursor:pointer;font-weight:900;padding:0 2px;">✕</button>` : '')}</span>`).join('');
-            document.querySelectorAll('#waitingList [data-kick]').forEach(btn => {
-              btn.onclick = () => kickPlayer(btn.dataset.kick);
-            });
-          } else {
-            waitingBox.style.display = 'none';
-          }
-        }
+        renderWaitingBox(st);
 
         const winKeys = new Set(st.winCardKeys || []);
         let boardHTML = '';
@@ -1121,6 +1319,7 @@
         // 하단 컨트롤
         const raiseRow = document.getElementById('raiseRow');
         const actionRow = document.getElementById('actionRow');
+        actionRow.style.gridTemplateColumns = '';
 
         if (!me) {
           raiseRow.style.display = 'none';
@@ -1187,24 +1386,582 @@
         document.getElementById('btnRaise').onclick = () => handlers.onRaise(Number(slider.value));
       }
 
+      // ================== 7 무늬 선택 모달 ==================
+      let pendingSuitCard = null;
+      function askSuit(cardId) {
+        pendingSuitCard = cardId;
+        document.getElementById('suitModal').classList.add('open');
+      }
+      function closeSuit() {
+        pendingSuitCard = null;
+        document.getElementById('suitModal').classList.remove('open');
+      }
+      document.querySelectorAll('.suit-btn').forEach(btn => {
+        btn.onclick = () => {
+          const suit = btn.dataset.suit;
+          const cid = pendingSuitCard;
+          closeSuit();
+          if (cid && currentOCHandlers) currentOCHandlers.onPlay(cid, suit);
+        };
+      });
+      document.getElementById('btnCloseSuit').onclick = closeSuit;
+      document.getElementById('suitModal').onclick = (e) => { if (e.target.id === 'suitModal') closeSuit(); };
+
+      // ================== 원카드 렌더 ==================
+      const OC_SUIT_SYM_CLIENT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+      function renderOneCard(st, handlers) {
+        document.getElementById('blindBadge').textContent = `🎴 ${st.roundCount || 0}판`;
+        document.getElementById('potLabel').textContent = '덱';
+        document.getElementById('potAmount').textContent = st.deckCount || 0;
+        document.getElementById('streetLabel').textContent = st.street === 'lobby' ? 'WAITING' : st.street === 'roundover' ? 'ROUND OVER' : 'ONE CARD';
+        document.getElementById('statusBanner').textContent = st.banner || '';
+        renderWaitingBox(st);
+
+        const winIds = st.winners || [];
+        const opps = st.players.filter(p => !p.isMe);
+        const amHost = appMode === 'multi' && !!(st.players.find(p => p.isMe && p.isHost));
+        const oppRow = document.getElementById('opponentsRow');
+        oppRow.innerHTML = opps.map(p => {
+          const isTurn = st.street === 'playing' && st.currentTurnId === p.id;
+          const isWin = winIds.includes(p.id);
+          const pend = st.oneCardPending === p.id;
+          const fan = Math.min(p.handCount || 0, 5);
+          const cardsHtml = fan > 0
+            ? Array.from({ length: fan }).map(() => `<div class="card back mini"></div>`).join('')
+            : `<div class="card placeholder mini"></div>`;
+          return `
+            <div class="seat oc-seat ${isTurn ? 'active-turn' : ''} ${p.out ? 'folded' : ''} ${isWin ? 'winner' : ''}">
+              <div class="seat-head">
+                <span class="seat-name">${esc(p.name)}</span>
+                ${st.dealerId === p.id ? '<span class="dealer-chip">S</span>' : ''}
+                ${amHost ? `<button type="button" data-kick="${esc(p.id)}" title="내보내기" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;font-weight:900;padding:0 2px;margin-left:2px;">✕</button>` : ''}
+              </div>
+              <div class="seat-chips">🂠 ${p.handCount || 0}장${p.declared && p.handCount === 1 ? ' · 🔔' : ''}</div>
+              <div class="seat-cards">${cardsHtml}</div>
+              ${p.out ? `<div class="seat-badge fold">파산 탈락</div>` : pend ? `<div class="seat-badge warn">원카드 미선언!</div>` : (p.badge ? `<div class="seat-badge ${esc(p.badgeType || '')}">${esc(p.badge)}</div>` : '')}
+            </div>`;
+        }).join('');
+        if (amHost) oppRow.querySelectorAll('[data-kick]').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); kickPlayer(btn.dataset.kick); }; });
+
+        const top = st.topCard;
+        const chosenSym = st.chosenSuit ? OC_SUIT_SYM_CLIENT[st.chosenSuit] : null;
+        document.getElementById('communityCards').innerHTML = `
+          <div class="oc-center">
+            <div class="oc-pile">
+              <div class="oc-label">바닥</div>
+              ${top ? cardHTML(top, { hero: true }) : cardHTML(null, { hero: true })}
+            </div>
+            <div class="oc-mid">
+              <div class="oc-dir">${st.direction === -1 ? '↺ 역방향' : '↻ 시계방향'}</div>
+              ${chosenSym ? `<div class="oc-suit-pill">지정 무늬 <b>${chosenSym}</b></div>` : ''}
+              ${st.pendingAttack > 0 ? `<div class="oc-attack">⚔️ 공격 +${st.pendingAttack}</div>` : ''}
+            </div>
+            <div class="oc-pile">
+              <div class="oc-label">덱 ${st.deckCount || 0}</div>
+              <div class="card back hero-card"></div>
+            </div>
+          </div>`;
+
+        const me = st.players.find(p => p.isMe) || null;
+        const heroSeat = document.getElementById('heroSeat');
+        const heroCards = document.getElementById('heroCards');
+        const rankEl = document.getElementById('heroHandRank');
+        const raiseRow = document.getElementById('raiseRow');
+        const actionRow = document.getElementById('actionRow');
+        raiseRow.style.display = 'none';
+        heroCards.className = 'hero-cards wrap';
+        actionRow.style.gridTemplateColumns = '';
+
+        if (!me) {
+          heroSeat.className = 'hero-info';
+          heroSeat.innerHTML = `<div class="seat-head"><span class="seat-name">관전 중</span></div><div class="seat-chips">테이블에 입장하세요</div>`;
+          heroCards.innerHTML = '';
+          rankEl.textContent = `대기 중 (${st.players.length}명)`;
+          actionRow.innerHTML = '';
+          currentOCHandlers = null;
+          return;
+        }
+
+        const isMyTurn = st.street === 'playing' && st.currentTurnId === me.id && !me.out;
+        const isWin = winIds.includes(me.id);
+        heroSeat.className = `hero-info ${isMyTurn ? 'active-turn' : ''} ${isWin ? 'winner' : ''} ${me.out ? 'folded' : ''}`;
+        heroSeat.innerHTML = `
+          <div class="seat-head">
+            <span class="seat-name">${esc(me.name)}</span>
+            ${st.dealerId === me.id ? '<span class="dealer-chip">S</span>' : ''}
+          </div>
+          <div class="seat-chips">🂠 ${me.handCount || 0}장</div>
+          ${me.out ? `<div class="seat-badge fold">파산 탈락</div>` : (me.badge ? `<div class="seat-badge ${esc(me.badgeType || '')}">${esc(me.badge)}</div>` : '')}
+        `;
+
+        const hand = me.hand || [];
+        const inPlay = st.street === 'playing' && !me.out;
+        const playable = hand.map(c => (inPlay && !c.hidden) ? EG.ocIsPlayable(st, c) : false);
+        const canClick = isMyTurn && inPlay;
+        const handlersRef = {
+          ...handlers,
+          onCardClick: (cardId) => {
+            const card = hand.find(c => !c.hidden && EG.ocCardKey(c) === cardId);
+            if (!card) return;
+            if (card.r === 7 && card.s !== 'jb' && card.s !== 'jc') askSuit(cardId);
+            else handlers.onPlay(cardId);
+          }
+        };
+        currentOCHandlers = handlersRef;
+
+        heroCards.innerHTML = hand.map((c, i) => {
+          if (c.hidden) return cardHTML(c, { hero: true });
+          const ok = playable[i];
+          const cls = canClick ? (ok ? 'playable' : 'dim') : '';
+          return `<div class="hand-card-wrap ${cls}" data-card="${esc(EG.ocCardKey(c))}">${cardHTML(c)}</div>`;
+        }).join('');
+        heroCards.querySelectorAll('.hand-card-wrap.playable').forEach(el => {
+          el.onclick = () => handlersRef.onCardClick(el.dataset.card);
+        });
+
+        if (st.street === 'lobby') rankEl.textContent = '대기 중';
+        else if (st.street === 'roundover') rankEl.textContent = isWin ? '🏆 승리!' : '라운드 종료';
+        else if (me.out) rankEl.textContent = '파산 탈락 — 다음 판에 다시!';
+        else if (isMyTurn && st.pendingAttack > 0) rankEl.textContent = `⚔️ 공격 +${st.pendingAttack} — 방어 카드를 내거나 받으세요`;
+        else if (isMyTurn && !playable.some(Boolean)) rankEl.textContent = '낼 카드가 없어요 — 1장 뽑기';
+        else if (isMyTurn) rankEl.textContent = '내 차례 — 낼 카드를 탭하세요';
+        else {
+          const cur = st.players.find(p => p.id === st.currentTurnId);
+          rankEl.textContent = cur ? `${cur.name} 님 차례...` : '대기 중';
+        }
+
+        if (st.street !== 'playing') {
+          const canStart = appMode === 'ai' || st.players.length >= 2;
+          actionRow.innerHTML = `
+            <button class="act-btn btn-next" id="btnNext" type="button" ${!canStart ? 'disabled' : ''}>
+              ${!canStart ? '👥 친구 1명 더 오면 시작! (방 코드 공유)' : '▶ 다음 판 시작'}
+            </button>`;
+          const nb = document.getElementById('btnNext');
+          if (nb) nb.onclick = handlers.onNext;
+          return;
+        }
+
+        const btns = [];
+        if (!me.out && hand.length === 1 && st.oneCardPending === me.id) {
+          btns.push(`<button class="act-btn btn-declare pulse" id="btnOCDeclare" type="button">🔔 원카드!<span class="act-sub">지금 선언</span></button>`);
+        }
+        const pendPlayer = st.oneCardPending && st.oneCardPending !== me.id ? st.players.find(p => p.id === st.oneCardPending) : null;
+        if (pendPlayer) {
+          btns.push(`<button class="act-btn btn-catch" id="btnOCCatch" type="button">👀 지적!<span class="act-sub">${esc(pendPlayer.name)} 미선언</span></button>`);
+        }
+        if (isMyTurn) {
+          if (st.pendingAttack > 0) {
+            btns.push(`<button class="act-btn btn-take" id="btnOCTake" type="button">🛡 받기<span class="act-sub">+${st.pendingAttack}장</span></button>`);
+          } else if (!playable.some(Boolean)) {
+            btns.push(`<button class="act-btn btn-call" id="btnOCDraw" type="button">🂠 1장 뽑기<span class="act-sub">낼 카드 없음</span></button>`);
+          }
+        }
+        if (!btns.length) {
+          const hint = isMyTurn
+            ? (st.pendingAttack > 0 ? `방어하거나 받으세요 (+${st.pendingAttack})` : '낼 카드를 탭하세요')
+            : (st.banner || '');
+          actionRow.innerHTML = `<div class="oc-wait-hint">${esc(hint)}</div>`;
+        } else {
+          actionRow.style.gridTemplateColumns = `repeat(${btns.length}, 1fr)`;
+          actionRow.innerHTML = btns.join('');
+          const d = document.getElementById('btnOCDeclare'); if (d) d.onclick = handlers.onDeclare;
+          const c = document.getElementById('btnOCCatch'); if (c) c.onclick = handlers.onCatch;
+          const t = document.getElementById('btnOCTake'); if (t) t.onclick = handlers.onTake;
+          const dr = document.getElementById('btnOCDraw'); if (dr) dr.onclick = handlers.onDraw;
+        }
+      }
+
+      // ================== 원카드 AI 모드 ==================
+      let ocState = null;
+      function ocStartAIGame() {
+        clearTimeout(ocTimer); clearTimeout(ocCatchTimer);
+        ocState = {
+          game: 'onecard', street: 'lobby', roundCount: 0, direction: 1, chosenSuit: null,
+          pendingAttack: 0, attackLevel: 0, oneCardPending: null, oneCardAt: 0,
+          deck: [], discard: [], winners: [], currentTurn: null, dealerId: null, banner: '',
+          players: [
+            { id: 'you', name: '나', human: true, hand: [], out: false, declared: false, badge: '', badgeType: '' },
+            { id: 'ai1', name: '도윤', human: false, hand: [], out: false, declared: false, badge: '', badgeType: '' },
+            { id: 'ai2', name: '서연', human: false, hand: [], out: false, declared: false, badge: '', badgeType: '' },
+            { id: 'ai3', name: '하준', human: false, hand: [], out: false, declared: false, badge: '', badgeType: '' }
+          ]
+        };
+        EG.ocStartRound(ocState, Math.random);
+        aiOcRender();
+        scheduleOCAi();
+      }
+      function ocViewForAI() {
+        const st = ocState;
+        const top = st.discard && st.discard.length ? st.discard[st.discard.length - 1] : null;
+        return {
+          game: 'onecard', street: st.street, roundCount: st.roundCount, direction: st.direction,
+          chosenSuit: st.chosenSuit, pendingAttack: st.pendingAttack, attackLevel: st.attackLevel,
+          oneCardPending: st.oneCardPending, oneCardAt: st.oneCardAt,
+          deckCount: st.deck.length, topCard: top, winners: st.winners, currentTurnId: st.currentTurn,
+          dealerId: st.dealerId, banner: st.banner,
+          players: st.players.map(p => ({
+            id: p.id, name: p.name, isMe: p.id === 'you', isHost: false,
+            handCount: p.hand.length,
+            hand: p.id === 'you' ? p.hand : p.hand.map(() => ({ hidden: true })),
+            out: p.out, declared: p.declared, badge: p.badge, badgeType: p.badgeType
+          }))
+        };
+      }
+      function aiOcRender() {
+        if (appMode !== 'ai' || gameType !== 'onecard' || !ocState) return;
+        const handlers = {
+          onNext: () => { EG.ocStartRound(ocState, Math.random); aiOcRender(); scheduleOCAi(); },
+          onPlay: (cardId, suit) => {
+            const r = EG.ocPlay(ocState, 'you', cardId, suit, Math.random);
+            if (r.error) { showToast(r.message); return; }
+            aiOcRender(); scheduleOCAi();
+          },
+          onTake: () => {
+            const r = EG.ocTake(ocState, 'you', Math.random);
+            if (r.error) { showToast(r.message); return; }
+            aiOcRender(); scheduleOCAi();
+          },
+          onDraw: () => {
+            const r = EG.ocDrawOne(ocState, 'you', Math.random);
+            if (r.error) { showToast(r.message); return; }
+            aiOcRender(); scheduleOCAi();
+          },
+          onDeclare: () => {
+            const r = EG.ocDeclare(ocState, 'you');
+            if (r.error) { showToast(r.message); return; }
+            aiOcRender(); scheduleOCAi();
+          },
+          onCatch: () => {
+            const r = EG.ocCatch(ocState, 'you', Math.random);
+            if (r.error) { showToast(r.message); return; }
+            aiOcRender(); scheduleOCAi();
+          }
+        };
+        renderOneCard(ocViewForAI(), handlers);
+      }
+      function scheduleOCAi() {
+        clearTimeout(ocTimer); clearTimeout(ocCatchTimer);
+        if (appMode !== 'ai' || gameType !== 'onecard' || !ocState || ocState.street !== 'playing') return;
+        const st = ocState;
+        const pend = st.oneCardPending ? st.players.find(p => p.id === st.oneCardPending) : null;
+        if (pend && pend.human) {
+          const wait = Math.max(0, 2400 - (Date.now() - st.oneCardAt)) + 350;
+          ocCatchTimer = setTimeout(() => {
+            if (ocState !== st || st.street !== 'playing' || st.oneCardPending !== pend.id) return;
+            const catcher = st.players.find(p => !p.human);
+            if (catcher) { EG.ocCatch(st, catcher.id, Math.random); aiOcRender(); scheduleOCAi(); }
+          }, wait);
+        }
+        const aiOne = st.players.find(p => !p.human && !p.out && p.hand.length === 1 && st.oneCardPending === p.id);
+        if (aiOne) {
+          ocTimer = setTimeout(() => {
+            if (ocState !== st || st.street !== 'playing') return;
+            const p = st.players.find(x => x.id === aiOne.id);
+            if (p && p.hand.length === 1 && st.oneCardPending === p.id) EG.ocDeclare(st, p.id);
+            aiOcRender(); scheduleOCAi();
+          }, 450);
+          return;
+        }
+        const cur = st.players.find(p => p.id === st.currentTurn);
+        if (cur && !cur.human && !cur.out) {
+          ocTimer = setTimeout(() => {
+            if (ocState !== st || st.street !== 'playing' || st.currentTurn !== cur.id) return;
+            const act = EG.ocAiChoose(st, cur.id, Math.random);
+            if (act.type === 'play') EG.ocPlay(st, cur.id, act.cardId, act.suit, Math.random);
+            else if (act.type === 'take') EG.ocTake(st, cur.id, Math.random);
+            else if (act.type === 'draw') EG.ocDrawOne(st, cur.id, Math.random);
+            const after = st.players.find(x => x.id === cur.id);
+            if (st.street === 'playing' && after && !after.out && after.hand.length === 1 && st.oneCardPending === after.id) EG.ocDeclare(st, after.id);
+            if (ocState === st) { aiOcRender(); scheduleOCAi(); }
+          }, 720);
+        }
+      }
+
+      // ================== 인디안 포커 렌더 ==================
+      function renderIndian(st, handlers) {
+        document.getElementById('blindBadge').textContent = `앤티 ${st.ante || 50}`;
+        document.getElementById('potLabel').textContent = 'POT';
+        document.getElementById('potAmount').textContent = (st.pot || 0).toLocaleString();
+        document.getElementById('streetLabel').textContent = st.street === 'lobby' ? 'WAITING' : st.street === 'showdown' ? 'SHOWDOWN' : `BETTING · R${st.roundCount || 0}`;
+        document.getElementById('statusBanner').textContent = st.banner || '';
+        renderWaitingBox(st);
+
+        const winIds = st.winners || [];
+        const revealed = st.street === 'showdown';
+        const opps = st.players.filter(p => !p.isMe);
+        const amHost = appMode === 'multi' && !!(st.players.find(p => p.isMe && p.isHost));
+        const oppRow = document.getElementById('opponentsRow');
+        oppRow.innerHTML = opps.map(p => {
+          const isTurn = st.street === 'betting' && st.currentTurnId === p.id;
+          const isWin = winIds.includes(p.id);
+          const cardHtml = p.card
+            ? `<div class="ic-card ${p.folded ? 'folded' : ''}">${p.card.r}</div>`
+            : `<div class="ic-card empty">?</div>`;
+          const badge = p.folded ? (p.diePenalty ? `다이 · 10! -${p.diePenalty}` : '다이') : (p.badge || '');
+          return `
+            <div class="seat ic-seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${isWin ? 'winner' : ''}">
+              <div class="seat-head">
+                <span class="seat-name">${esc(p.name)}</span>
+                ${st.dealerId === p.id ? '<span class="dealer-chip">D</span>' : ''}
+                ${amHost ? `<button type="button" data-kick="${esc(p.id)}" title="내보내기" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;font-weight:900;padding:0 2px;margin-left:2px;">✕</button>` : ''}
+              </div>
+              <div class="seat-chips">🪙 ${p.chips.toLocaleString()}</div>
+              <div class="ic-card-row">${cardHtml}</div>
+              ${badge ? `<div class="seat-badge ${esc(p.badgeType || '')}">${esc(badge)}</div>` : ''}
+            </div>`;
+        }).join('');
+        if (amHost) oppRow.querySelectorAll('[data-kick]').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); kickPlayer(btn.dataset.kick); }; });
+
+        document.getElementById('communityCards').innerHTML = st.street === 'betting'
+          ? `<div class="ic-hint">👁 상대 카드가 보여요 · 내 카드는 나만 못 봐요</div>${st.currentBet > 0 ? `<div class="pot-pill"><span>현재 베팅</span><span class="pot-amount">${st.currentBet.toLocaleString()}</span></div>` : ''}`
+          : (st.street === 'lobby' ? '' : `<div class="ic-hint">🃏 쇼다운 — 카드 공개!</div>`);
+
+        const me = st.players.find(p => p.isMe) || null;
+        const heroSeat = document.getElementById('heroSeat');
+        const heroCards = document.getElementById('heroCards');
+        const rankEl = document.getElementById('heroHandRank');
+        const raiseRow = document.getElementById('raiseRow');
+        const actionRow = document.getElementById('actionRow');
+        heroCards.className = 'hero-cards';
+        actionRow.style.gridTemplateColumns = '';
+
+        if (!me) {
+          heroSeat.className = 'hero-info';
+          heroSeat.innerHTML = `<div class="seat-head"><span class="seat-name">관전 중</span></div><div class="seat-chips">테이블에 입장하세요</div>`;
+          heroCards.innerHTML = '';
+          rankEl.textContent = `대기 중 (${st.players.length}명)`;
+          raiseRow.style.display = 'none';
+          actionRow.innerHTML = '';
+          return;
+        }
+
+        const isMyTurn = st.street === 'betting' && st.currentTurnId === me.id && !me.folded && !me.allIn;
+        heroSeat.className = `hero-info ${isMyTurn ? 'active-turn' : ''} ${winIds.includes(me.id) ? 'winner' : ''} ${me.folded ? 'folded' : ''}`;
+        heroSeat.innerHTML = `
+          <div class="seat-head">
+            <span class="seat-name">${esc(me.name)}</span>
+            ${st.dealerId === me.id ? '<span class="dealer-chip">D</span>' : ''}
+          </div>
+          <div class="seat-chips">🪙 ${me.chips.toLocaleString()}</div>
+          <div class="win-bar-top" style="margin-top:3px;"><span>내 베팅</span><span>${(me.bet || 0).toLocaleString()}</span></div>
+          ${me.badge ? `<div class="seat-badge ${esc(me.badgeType || '')}">${esc(me.badge)}</div>` : ''}
+        `;
+
+        if (st.street === 'lobby') {
+          heroCards.innerHTML = '';
+          rankEl.textContent = '대기 중';
+        } else if (revealed && me.card) {
+          heroCards.innerHTML = `<div class="ic-forehead-card revealed">${me.card.r}</div>`;
+          rankEl.textContent = `쇼다운 공개 — 내 카드는 ${me.card.r}${me.card.r === 10 ? ' 👑' : ''}`;
+        } else {
+          heroCards.innerHTML = `<div class="ic-forehead-card"><span>?</span><small>내 이마 카드</small></div>`;
+          rankEl.textContent = st.street === 'showdown' ? '쇼다운'
+            : (me.folded ? '다이 — 다음 판에!' : '내 카드는 나에게 보이지 않아요');
+        }
+
+        if (st.street === 'lobby' || st.street === 'showdown') {
+          raiseRow.style.display = 'none';
+          const canStart = appMode === 'ai' || st.players.length >= 2;
+          actionRow.innerHTML = `
+            <button class="act-btn btn-next" id="btnNext" type="button" ${!canStart ? 'disabled' : ''}>
+              ${!canStart ? '👥 친구 1명 더 오면 시작! (방 코드 공유)' : (st.street === 'lobby' ? '▶ 게임 시작' : '▶ 다음 판 시작')}
+            </button>`;
+          const nb = document.getElementById('btnNext');
+          if (nb) nb.onclick = handlers.onNext;
+          return;
+        }
+
+        raiseRow.style.display = 'flex';
+        const toCall = Math.max(0, (st.currentBet || 0) - (me.bet || 0));
+        const canRaise = !me.folded && !me.allIn && me.chips > toCall;
+        const ante = st.ante || 50;
+        const minRaiseTo = Math.min(me.bet + me.chips, st.currentBet === 0 ? ante : st.currentBet + st.minRaise);
+        const maxRaiseTo = me.bet + me.chips;
+
+        actionRow.innerHTML = `
+          <button class="act-btn btn-fold" id="btnFold" type="button" ${!isMyTurn ? 'disabled' : ''}>다이<span class="act-sub">10이면 -500</span></button>
+          <button class="act-btn btn-call" id="btnCall" type="button" ${!isMyTurn ? 'disabled' : ''}>
+            ${toCall === 0 ? '체크' : (toCall >= me.chips ? '콜 올인' : '콜')}
+            <span class="act-sub">${toCall === 0 ? 'Check' : Math.min(toCall, me.chips).toLocaleString()}</span>
+          </button>
+          <button class="act-btn btn-raise" id="btnRaise" type="button" ${!isMyTurn || !canRaise ? 'disabled' : ''}>
+            ${st.currentBet === 0 ? '베팅' : '레이즈'}
+            <span class="act-sub" id="raiseSub">${minRaiseTo.toLocaleString()}</span>
+          </button>
+        `;
+
+        const slider = document.getElementById('raiseSlider');
+        const raiseVal = document.getElementById('raiseVal');
+        slider.min = minRaiseTo; slider.max = Math.max(minRaiseTo, maxRaiseTo); slider.step = 10; slider.value = minRaiseTo;
+        slider.disabled = !isMyTurn || !canRaise;
+        raiseVal.textContent = minRaiseTo.toLocaleString();
+        const sync = (val) => {
+          const c = Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round(val / 10) * 10 || minRaiseTo));
+          slider.value = c; raiseVal.textContent = c.toLocaleString();
+          const sub = document.getElementById('raiseSub'); if (sub) sub.textContent = c.toLocaleString();
+        };
+        slider.oninput = (e) => sync(Number(e.target.value));
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.disabled = !isMyTurn || !canRaise;
+          btn.onclick = () => {
+            const pr = btn.dataset.preset;
+            if (pr === 'min') sync(minRaiseTo);
+            else if (pr === 'half') sync(Math.max(minRaiseTo, Math.floor(st.pot / 2) + st.currentBet));
+            else if (pr === 'pot') sync(Math.max(minRaiseTo, st.pot + st.currentBet));
+            else if (pr === 'allin') sync(maxRaiseTo);
+          };
+        });
+        document.getElementById('btnFold').onclick = handlers.onFold;
+        document.getElementById('btnCall').onclick = handlers.onCall;
+        document.getElementById('btnRaise').onclick = () => handlers.onRaise(Number(slider.value));
+      }
+
+      // ================== 인디안 포커 AI 모드 ==================
+      let icState = null;
+      function icStartAIGame() {
+        clearTimeout(icTimer);
+        const mk = (id, name, human) => ({ id, name, human: !!human, chips: 1000, card: null, bet: 0, totalBet: 0, folded: false, allIn: false, acted: false, badge: '', badgeType: '', diePenalty: 0 });
+        icState = {
+          game: 'indian', street: 'lobby', roundCount: 0, pot: 0, currentBet: 0, minRaise: 50, ante: 50,
+          dealerId: null, currentTurn: null, winners: [], lastDiePenalty: null, banner: '',
+          players: [mk('you', '나', true), mk('ia1', '수아'), mk('ia2', '민재'), mk('ia3', '지훈')]
+        };
+        EG.icStartRound(icState, Math.random);
+        aiIcRender();
+        scheduleICAi();
+      }
+      function icViewForAI() {
+        const st = icState;
+        const revealed = st.street === 'showdown';
+        return {
+          game: 'indian', street: st.street, roundCount: st.roundCount, pot: st.pot, currentBet: st.currentBet,
+          minRaise: st.minRaise, ante: st.ante, sb: st.ante, bb: st.ante,
+          dealerId: st.dealerId, currentTurnId: st.currentTurn, winners: st.winners,
+          lastDiePenalty: st.lastDiePenalty, banner: st.banner,
+          players: st.players.map(p => ({
+            id: p.id, name: p.name, isMe: p.id === 'you', isHost: false,
+            chips: p.chips, bet: p.bet, folded: p.folded, allIn: p.allIn, acted: p.acted,
+            badge: p.badge, badgeType: p.badgeType, hasCard: !!p.card, diePenalty: p.diePenalty,
+            card: p.card && (p.id !== 'you' || revealed) ? { r: p.card.r } : null
+          }))
+        };
+      }
+      function icHumanAct(type, amount) {
+        if (!icState) return;
+        const r = EG.icAction(icState, 'you', type, amount);
+        if (r.error) { showToast(r.message); return; }
+        const dp = icState.lastDiePenalty;
+        if (dp && dp.playerId === 'you') showToast(`😱 이마에 10이었어요! 다이 페널티 -${dp.penalty}`);
+        aiIcRender();
+        scheduleICAi();
+      }
+      function aiIcRender() {
+        if (appMode !== 'ai' || gameType !== 'indian' || !icState) return;
+        renderIndian(icViewForAI(), {
+          onNext: () => { EG.icStartRound(icState, Math.random); aiIcRender(); scheduleICAi(); },
+          onFold: () => icHumanAct('fold', 0),
+          onCall: () => {
+            const me = icState.players.find(p => p.id === 'you');
+            if (!me) return;
+            const toCall = Math.max(0, icState.currentBet - me.bet);
+            icHumanAct(toCall === 0 ? 'check' : 'call', 0);
+          },
+          onRaise: (amt) => icHumanAct('raise', amt)
+        });
+      }
+      function scheduleICAi() {
+        clearTimeout(icTimer);
+        if (appMode !== 'ai' || gameType !== 'indian' || !icState || icState.street !== 'betting') return;
+        const st = icState;
+        const cur = st.players.find(p => p.id === st.currentTurn);
+        if (!cur || cur.human || cur.folded || cur.allIn) return;
+        cur.badge = '고민 중...';
+        cur.badgeType = 'think';
+        aiIcRender();
+        icTimer = setTimeout(() => {
+          if (icState !== st || st.street !== 'betting' || st.currentTurn !== cur.id) return;
+          const act = EG.icAiChoose(st, cur.id, Math.random);
+          const r = EG.icAction(st, cur.id, act.type, act.amount);
+          if (r.error) {
+            const need = Math.max(0, st.currentBet - cur.bet);
+            const r2 = EG.icAction(st, cur.id, need === 0 ? 'check' : 'call', 0);
+            if (r2.error) EG.icAction(st, cur.id, 'fold', 0);
+            const dp = st.lastDiePenalty;
+            if (dp && dp.playerId === cur.id) showToast(`😱 ${dp.name}님이 다이 — 이마에 10! -${dp.penalty}`);
+          }
+          if (icState === st) { aiIcRender(); scheduleICAi(); }
+        }, 780);
+      }
+
+      // ================== 게임 선택·로비 UI ==================
+      function renderGuide() {
+        const list = gameType === 'onecard' ? GUIDE_ONECARD : gameType === 'indian' ? GUIDE_INDIAN : GUIDE_LIST;
+        const body = document.getElementById('guideBody');
+        if (!body) return;
+        body.innerHTML = list.map(([n, d, ex]) => `
+          <div class="rank-item">
+            <div><div class="rank-name">${n}</div><div class="rank-desc">${d}</div></div>
+            <div class="rank-ex">${ex}</div>
+          </div>`).join('');
+      }
+      function updateGameUI() {
+        document.querySelectorAll('.game-tab').forEach(b => b.classList.toggle('active', b.dataset.game === gameType));
+        const m = GAME_META[gameType] || GAME_META.holdem;
+        const lt = document.getElementById('lobbyTitle'); if (lt) lt.textContent = m.lobbyTitle;
+        const ls = document.getElementById('lobbySub'); if (ls) ls.innerHTML = m.sub;
+        const bc = document.getElementById('btnCreateRoom'); if (bc) bc.textContent = m.create;
+        const gt = document.getElementById('guideTitle'); if (gt) gt.textContent = m.guideTitle;
+        document.title = gameType === 'holdem' ? '텍사스 홀덤' : gameType === 'onecard' ? '원카드' : '인디안 포커';
+        renderGuide();
+      }
+      function startCurrentAIGame() {
+        clearTimeout(aiTimer); clearTimeout(ocTimer); clearTimeout(ocCatchTimer); clearTimeout(icTimer);
+        if (gameType === 'holdem') {
+          if (aiStreet === 'idle') { aiHandCount = 0; aiStartHand(); } else renderAI();
+        } else if (gameType === 'onecard') {
+          if (!ocState) ocStartAIGame(); else { aiOcRender(); scheduleOCAi(); }
+        } else {
+          if (!icState) icStartAIGame(); else { aiIcRender(); scheduleICAi(); }
+        }
+      }
+      async function selectGame(g) {
+        if (!['holdem', 'onecard', 'indian'].includes(g) || g === gameType) return;
+        if (appMode === 'multi' && roomCode) {
+          await leaveRoom(); // 다른 게임을 고르면 현재 방에서 나간 뒤 새 게임 로비로
+        }
+        gameType = g;
+        try { localStorage.setItem('holdem_game', g); } catch (_) {}
+        updateGameUI();
+        closeSuit();
+        if (appMode === 'ai') {
+          showRoomTable();
+          document.getElementById('roomBar').style.display = 'none';
+          document.getElementById('controls').style.display = '';
+          startCurrentAIGame();
+        } else {
+          showLobby();
+        }
+      }
+      document.querySelectorAll('.game-tab').forEach(b => { b.onclick = () => selectGame(b.dataset.game); });
+
       // 탭 전환
       document.getElementById('tabAI').onclick = () => {
         appMode = 'ai';
         document.getElementById('tabAI').classList.add('active');
         document.getElementById('tabMulti').classList.remove('active');
         stopPolling();
+        clearTimeout(ocTimer); clearTimeout(ocCatchTimer); clearTimeout(icTimer);
         showRoomTable();
         document.getElementById('roomBar').style.display = 'none';
         document.getElementById('controls').style.display = '';
-        if (aiStreet === 'idle') { aiHandCount = 0; aiStartHand(); }
-        else renderAI();
+        startCurrentAIGame();
       };
 
       document.getElementById('tabMulti').onclick = () => {
         appMode = 'multi';
         document.getElementById('tabMulti').classList.add('active');
         document.getElementById('tabAI').classList.remove('active');
-        clearTimeout(aiTimer);
+        clearTimeout(aiTimer); clearTimeout(ocTimer); clearTimeout(ocCatchTimer); clearTimeout(icTimer);
         if (roomCode && playerToken) {
           showRoomChrome();
           pollMulti();
@@ -1219,20 +1976,24 @@
       });
 
       const guideModal = document.getElementById('guideModal');
-      document.getElementById('guideBody').innerHTML = GUIDE_LIST.map(([n, d, ex]) => `
-        <div class="rank-item">
-          <div><div class="rank-name">${n}</div><div class="rank-desc">${d}</div></div>
-          <div class="rank-ex">${ex}</div>
-        </div>
-      `).join('');
       document.getElementById('btnGuide').onclick = () => guideModal.classList.add('open');
       document.getElementById('btnCloseGuide').onclick = () => guideModal.classList.remove('open');
       guideModal.onclick = (e) => { if (e.target === guideModal) guideModal.classList.remove('open'); };
 
       document.getElementById('btnReset').onclick = async () => {
         if (appMode === 'ai') {
-          for (const p of aiPlayers) p.chips = START_CHIPS;
-          aiHandCount = 0; aiSb = 10; aiBb = 20; saveChips(START_CHIPS); aiStartHand();
+          if (gameType === 'holdem') {
+            for (const p of aiPlayers) p.chips = START_CHIPS;
+            aiHandCount = 0; aiSb = 10; aiBb = 20; saveChips(START_CHIPS); aiStartHand();
+          } else if (gameType === 'onecard') {
+            clearTimeout(ocTimer); clearTimeout(ocCatchTimer);
+            ocState = null;
+            ocStartAIGame();
+          } else {
+            clearTimeout(icTimer);
+            icState = null;
+            icStartAIGame();
+          }
         } else {
           await leaveRoom();
         }
@@ -1260,13 +2021,14 @@
 
       // ---------- 시작 ----------
       (async function init() {
+        updateGameUI();
         let roomParam = '';
         try { roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); } catch (_) {}
         if (/^[A-Z0-9]{4,6}$/.test(roomParam)) {
           appMode = 'multi';
           document.getElementById('tabMulti').classList.add('active');
           document.getElementById('tabAI').classList.remove('active');
-          clearTimeout(aiTimer);
+          clearTimeout(aiTimer); clearTimeout(ocTimer); clearTimeout(ocCatchTimer); clearTimeout(icTimer);
           document.getElementById('lobbyCode').value = roomParam;
           document.getElementById('lobbyNick').value = getSavedNick();
           const resumed = await resumeRoom(roomParam);
@@ -1279,7 +2041,7 @@
           }
           return;
         }
-        aiStartHand();
+        startCurrentAIGame();
       })();
     })();
   </script>

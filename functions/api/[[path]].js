@@ -1,6 +1,20 @@
 // Holdem Party — Cloudflare Pages Functions API (D1-backed rooms)
 // Server-side deck/hand management. Each player only receives their own hole cards
 // (and showdown reveals) via their personal random playerToken.
+// Games: holdem (Texas Hold'em) | onecard (원카드) | indian (인디안 포커)
+
+import * as EG from '../_lib/engine.js';
+
+const GAME_TYPES = ['holdem', 'onecard', 'indian'];
+const GAME_TITLES = { holdem: '텍사스 홀덤', onecard: '원카드', indian: '인디안 포커' };
+
+function gameOf(st) {
+  return st && GAME_TYPES.includes(st.game) ? st.game : 'holdem';
+}
+
+function rngFloat() {
+  return randomInt(0x100000000) / 0x100000000;
+}
 
 const SUITS = ['s', 'h', 'd', 'c'];
 const HAND_NAMES = ['하이카드', '원페어', '투페어', '트리플', '스트레이트', '플러시', '풀하우스', '포카드', '스트레이트 플러시', '로열 스트레이트 플러시'];
@@ -157,30 +171,64 @@ function newPlayer(name, isHost) {
     badgeType: '',
     isHost: !!isHost,
     joinedAt: Date.now(),
+    // onecard
+    out: false,
+    declared: false,
+    // indian
+    card: null,
+    diePenalty: 0,
   };
 }
 
-function newRoomState(code, host) {
-  return {
+function newRoomState(code, host, game = 'holdem') {
+  const base = {
     code,
+    game,
     players: [host],
-    deck: [],
-    board: [],
     dealerId: null,
     currentTurn: null,
     street: 'lobby',
+    winners: [],
+    locked: false,
+    banner: `방 코드를 친구에게 알려주세요. 2명 이상 모이면 시작! (${GAME_TITLES[game]})`,
+    roundCount: 0,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  if (game === 'onecard') {
+    return {
+      ...base,
+      deck: [],
+      discard: [],
+      direction: 1,
+      chosenSuit: null,
+      pendingAttack: 0,
+      attackLevel: 0,
+      oneCardPending: null,
+      oneCardAt: 0,
+    };
+  }
+  if (game === 'indian') {
+    return {
+      ...base,
+      pot: 0,
+      currentBet: 0,
+      minRaise: EG.IC_ANTE,
+      ante: EG.IC_ANTE,
+      lastDiePenalty: null,
+    };
+  }
+  return {
+    ...base,
+    deck: [],
+    board: [],
     pot: 0,
     currentBet: 0,
     minRaise: BB,
     sb: SB,
     bb: BB,
-    winners: [],
     winCardKeys: [],
-    locked: false,
-    banner: '방 코드를 친구에게 알려주세요. 2명 이상 모이면 시작!',
     handCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
   };
 }
 
@@ -452,6 +500,100 @@ function applyAction(st, p, type, amount) {
 }
 
 function sanitize(st, me) {
+  const game = gameOf(st);
+  if (game === 'onecard') return sanitizeOneCard(st, me);
+  if (game === 'indian') return sanitizeIndian(st, me);
+  return sanitizeHoldem(st, me);
+}
+
+function sanitizeOneCard(st, me) {
+  const players = st.players.map((p) => {
+    const isMe = !!me && p.id === me.id;
+    const hand = p.hand || [];
+    return {
+      id: p.id,
+      name: p.name,
+      isMe,
+      isHost: !!p.isHost,
+      handCount: hand.length,
+      // 내 손패만 실제 카드, 다른 플레이어는 장수만(hidden 마스킹)
+      hand: isMe ? hand : hand.map(() => ({ hidden: true })),
+      out: !!p.out,
+      declared: !!p.declared,
+      badge: p.badge || '',
+      badgeType: p.badgeType || '',
+    };
+  });
+  const top = st.discard && st.discard.length ? st.discard[st.discard.length - 1] : null;
+  return {
+    code: st.code,
+    game: 'onecard',
+    players,
+    myIdx: me ? st.players.findIndex((p) => p.id === me.id) : -1,
+    topCard: top,
+    deckCount: (st.deck || []).length,
+    discardCount: (st.discard || []).length,
+    chosenSuit: st.chosenSuit || null,
+    direction: st.direction || 1,
+    pendingAttack: st.pendingAttack || 0,
+    attackLevel: st.attackLevel || 0,
+    oneCardPending: st.oneCardPending || null,
+    oneCardAt: st.oneCardAt || 0,
+    currentTurnId: st.currentTurn,
+    street: st.street,
+    roundCount: st.roundCount || 0,
+    winners: st.winners || [],
+    locked: !!st.locked,
+    banner: st.banner || '',
+  };
+}
+
+function sanitizeIndian(st, me) {
+  const revealed = st.street === 'showdown';
+  const players = st.players.map((p) => {
+    const isMe = !!me && p.id === me.id;
+    // 핵심 보안: 내 이마의 카드는 쇼다운 전까지 나에게 절대 내려주지 않는다.
+    const hideMine = isMe && !revealed;
+    return {
+      id: p.id,
+      name: p.name,
+      isMe,
+      isHost: !!p.isHost,
+      chips: p.chips,
+      bet: p.bet || 0,
+      folded: !!p.folded,
+      allIn: !!p.allIn,
+      acted: !!p.acted,
+      badge: p.badge || '',
+      badgeType: p.badgeType || '',
+      hasCard: !!p.card,
+      card: p.card && !hideMine ? { r: p.card.r } : null,
+      diePenalty: p.diePenalty || 0,
+    };
+  });
+  return {
+    code: st.code,
+    game: 'indian',
+    players,
+    myIdx: me ? st.players.findIndex((p) => p.id === me.id) : -1,
+    pot: st.pot || 0,
+    currentBet: st.currentBet || 0,
+    minRaise: st.minRaise || EG.IC_ANTE,
+    ante: st.ante || EG.IC_ANTE,
+    sb: st.ante || EG.IC_ANTE,
+    bb: st.ante || EG.IC_ANTE,
+    dealerId: st.dealerId,
+    currentTurnId: st.currentTurn,
+    street: st.street,
+    roundCount: st.roundCount || 0,
+    winners: st.winners || [],
+    lastDiePenalty: st.lastDiePenalty || null,
+    locked: !!st.locked,
+    banner: st.banner || '',
+  };
+}
+
+function sanitizeHoldem(st, me) {
   const isShowdown = st.street === 'showdown';
   const players = st.players.map((p) => {
     const isMe = !!me && p.id === me.id;
@@ -472,6 +614,7 @@ function sanitize(st, me) {
   });
   return {
     code: st.code,
+    game: 'holdem',
     players,
     myIdx: me ? st.players.findIndex((p) => p.id === me.id) : -1,
     board: st.board,
@@ -536,6 +679,7 @@ async function readBody(request) {
 async function createRoom(env, request) {
   const body = await readBody(request);
   const name = cleanName(body.name);
+  const game = GAME_TYPES.includes(body.game) ? body.game : 'holdem';
   // prune stale rooms
   await env.DB.prepare('DELETE FROM rooms WHERE updated_at < ?').bind(Date.now() - ROOM_TTL_MS).run().catch(() => {});
 
@@ -544,7 +688,7 @@ async function createRoom(env, request) {
     const exists = await env.DB.prepare('SELECT 1 AS x FROM rooms WHERE code = ?').bind(code).first();
     if (exists) continue;
     const host = newPlayer(name, true);
-    const st = newRoomState(code, host);
+    const st = newRoomState(code, host, game);
     try {
       await env.DB.prepare('INSERT INTO rooms (code, state, version, created_at, updated_at) VALUES (?, ?, 1, ?, ?)')
         .bind(code, JSON.stringify(st), Date.now(), Date.now())
@@ -574,12 +718,14 @@ async function joinRoom(env, request, code) {
     }
     const name = cleanName(body.name);
     const p = newPlayer(name, false);
-    const inGame = !['lobby', 'showdown'].includes(st.street);
+    const inGame = !['lobby', 'showdown', 'roundover'].includes(st.street);
     if (inGame) {
-      p.folded = true;
+      if (gameOf(st) === 'onecard') p.out = true;
+      else p.folded = true;
       p.badge = '대기';
       p.badgeType = 'check';
     }
+    if (st.deck === undefined) st.deck = [];
     st.players.push(p);
     if (st.street === 'lobby') {
       st.banner = `${st.players.length}명 모였어요. 2명 이상이면 시작할 수 있어요!`;
@@ -602,6 +748,23 @@ async function startGame(env, request, code) {
   const result = await mutateRoom(env, code, (st) => {
     const me = findPlayer(st, token);
     if (!me) return { error: 'INVALID_TOKEN', message: '이 방의 플레이어가 아닙니다', status: 403 };
+    const game = gameOf(st);
+    if (game === 'onecard') {
+      if (!['lobby', 'roundover'].includes(st.street)) {
+        return { body: () => ({ code, state: sanitize(st, me) }) };
+      }
+      if (st.players.length < 2) return { error: 'NEED_PLAYERS', message: '2명 이상 모이면 시작할 수 있어요' };
+      EG.ocStartRound(st, rngFloat);
+      return { body: () => ({ code, state: sanitize(st, me) }) };
+    }
+    if (game === 'indian') {
+      if (!['lobby', 'showdown'].includes(st.street)) {
+        return { body: () => ({ code, state: sanitize(st, me) }) };
+      }
+      if (st.players.length < 2) return { error: 'NEED_PLAYERS', message: '2명 이상 모이면 시작할 수 있어요' };
+      EG.icStartRound(st, rngFloat);
+      return { body: () => ({ code, state: sanitize(st, me) }) };
+    }
     if (!['lobby', 'showdown'].includes(st.street)) {
       return { body: () => ({ code, state: sanitize(st, me) }) };
     }
@@ -618,7 +781,21 @@ async function takeAction(env, request, code) {
   const result = await mutateRoom(env, code, (st) => {
     const me = findPlayer(st, token);
     if (!me) return { error: 'INVALID_TOKEN', message: '이 방의 플레이어가 아닙니다', status: 403 };
-    const out = applyAction(st, me, body.type, body.amount);
+    const game = gameOf(st);
+    let out;
+    if (game === 'onecard') {
+      const t = body.type;
+      if (t === 'play') out = EG.ocPlay(st, me.id, body.cardId, body.suit, rngFloat);
+      else if (t === 'take') out = EG.ocTake(st, me.id, rngFloat);
+      else if (t === 'draw') out = EG.ocDrawOne(st, me.id, rngFloat);
+      else if (t === 'onecard' || t === 'declare') out = EG.ocDeclare(st, me.id);
+      else if (t === 'catch') out = EG.ocCatch(st, me.id, rngFloat);
+      else out = { error: 'BAD_ACTION', message: '알 수 없는 행동입니다' };
+    } else if (game === 'indian') {
+      out = EG.icAction(st, me.id, body.type, body.amount);
+    } else {
+      out = applyAction(st, me, body.type, body.amount);
+    }
     if (out.error) return out;
     return { body: () => ({ code, state: sanitize(st, me) }) };
   });
@@ -630,6 +807,13 @@ async function leaveRoom(env, request, code) {
   const result = await mutateRoom(env, code, (st) => {
     const idx = st.players.findIndex((p) => p.token === token);
     if (idx < 0) return { body: () => ({ code, ok: true, left: true }) };
+    const game = gameOf(st);
+    if (game === 'onecard' || game === 'indian') {
+      const leaving = st.players[idx];
+      if (game === 'onecard') EG.ocRemovePlayer(st, leaving.id);
+      else EG.icRemovePlayer(st, leaving.id);
+      return { body: () => ({ code, ok: true, left: true }) };
+    }
     const wasTurn = st.currentTurn === st.players[idx].id;
     const inHand = ['preflop', 'flop', 'turn', 'river'].includes(st.street);
     const leaving = st.players[idx];
@@ -697,6 +881,13 @@ async function kickPlayer(env, request, code) {
     if (!me.isHost) return { error: 'FORBIDDEN', message: '방장만 내보낼 수 있어요', status: 403 };
     const idx = st.players.findIndex((p) => p.id === targetId && !p.isHost);
     if (idx < 0) return { error: 'NOT_FOUND', message: '해당 플레이어를 찾을 수 없어요', status: 404 };
+    const target0 = st.players[idx];
+    const game = gameOf(st);
+    if (game === 'onecard' || game === 'indian') {
+      if (game === 'onecard') EG.ocRemovePlayer(st, target0.id);
+      else EG.icRemovePlayer(st, target0.id);
+      return { body: () => ({ code, state: sanitize(st, me) }) };
+    }
     const wasTurn = st.currentTurn === st.players[idx].id;
     const target = st.players[idx];
     st.players.splice(idx, 1);
