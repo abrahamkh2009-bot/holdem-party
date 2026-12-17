@@ -50,7 +50,14 @@ function cleanName(raw) {
 }
 
 function validCode(code) {
-  return typeof code === 'string' && /^\d{4}$/.test(code);
+  return typeof code === 'string' && /^[A-Z0-9]{4,6}$/.test(code.toUpperCase());
+}
+
+function genRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars[randomInt(chars.length)];
+  return out;
 }
 
 // ---------- Card engine (mirrors the client-side evaluator) ----------
@@ -169,6 +176,7 @@ function newRoomState(code, host) {
     bb: BB,
     winners: [],
     winCardKeys: [],
+    locked: false,
     banner: '방 코드를 친구에게 알려주세요. 2명 이상 모이면 시작!',
     handCount: 0,
     createdAt: Date.now(),
@@ -477,6 +485,7 @@ function sanitize(st, me) {
     bb: st.bb,
     winners: st.winners, // player ids
     winCardKeys: st.winCardKeys,
+    locked: !!st.locked,
     banner: st.banner,
     handCount: st.handCount,
   };
@@ -531,7 +540,7 @@ async function createRoom(env, request) {
   await env.DB.prepare('DELETE FROM rooms WHERE updated_at < ?').bind(Date.now() - ROOM_TTL_MS).run().catch(() => {});
 
   for (let i = 0; i < 12; i++) {
-    const code = String(1000 + randomInt(9000));
+    const code = genRoomCode();
     const exists = await env.DB.prepare('SELECT 1 AS x FROM rooms WHERE code = ?').bind(code).first();
     if (exists) continue;
     const host = newPlayer(name, true);
@@ -556,6 +565,9 @@ async function joinRoom(env, request, code) {
     const existing = findPlayer(st, token);
     if (existing) {
       return { body: () => ({ code, token: existing.token, playerId: existing.id, state: sanitize(st, existing) }) };
+    }
+    if (st.locked) {
+      return { error: 'ROOM_LOCKED', message: '방장이 입장을 잠갔습니다', status: 403 };
     }
     if (st.players.length >= MAX_PLAYERS) {
       return { error: 'ROOM_FULL', message: `테이블이 꽉 찼습니다 (최대 ${MAX_PLAYERS}명)`, status: 409 };
@@ -663,6 +675,49 @@ async function leaveRoom(env, request, code) {
   return jsonResp(result.body, result.status);
 }
 
+async function toggleLock(env, request, code) {
+  const token = tokenFromRequest(request);
+  const result = await mutateRoom(env, code, (st) => {
+    const me = findPlayer(st, token);
+    if (!me) return { error: 'INVALID_TOKEN', message: '이 방의 플레이어가 아닙니다', status: 403 };
+    if (!me.isHost) return { error: 'FORBIDDEN', message: '방장만 잠글 수 있어요', status: 403 };
+    st.locked = !st.locked;
+    return { body: () => ({ code, state: sanitize(st, me) }) };
+  });
+  return jsonResp(result.body, result.status);
+}
+
+async function kickPlayer(env, request, code) {
+  const token = tokenFromRequest(request);
+  const body = await readBody(request);
+  const targetId = body.playerId;
+  const result = await mutateRoom(env, code, (st) => {
+    const me = findPlayer(st, token);
+    if (!me) return { error: 'INVALID_TOKEN', message: '이 방의 플레이어가 아닙니다', status: 403 };
+    if (!me.isHost) return { error: 'FORBIDDEN', message: '방장만 내보낼 수 있어요', status: 403 };
+    const idx = st.players.findIndex((p) => p.id === targetId && !p.isHost);
+    if (idx < 0) return { error: 'NOT_FOUND', message: '해당 플레이어를 찾을 수 없어요', status: 404 };
+    const wasTurn = st.currentTurn === st.players[idx].id;
+    const target = st.players[idx];
+    st.players.splice(idx, 1);
+    if (st.dealerId === target.id) st.dealerId = null;
+    if (st.players.length < 2) {
+      st.street = 'lobby';
+      st.board = [];
+      st.pot = 0;
+      st.currentBet = 0;
+      st.currentTurn = null;
+      st.winners = [];
+      st.winCardKeys = [];
+      st.banner = `${target.name} 님을 내보냈어요. 2명 이상 모이면 시작!`;
+    } else if (!['lobby', 'showdown'].includes(st.street)) {
+      if (wasTurn || st.players.filter((p) => !p.folded).length === 1) advanceGame(st);
+    }
+    return { body: () => ({ code, state: sanitize(st, me) }) };
+  });
+  return jsonResp(result.body, result.status);
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return fail('NO_DB', '서버 설정이 아직 완료되지 않았습니다', 500);
@@ -674,7 +729,7 @@ export async function onRequest(context) {
   try {
     if (path === 'room' && method === 'POST') return await createRoom(env, request);
     if (segs[0] === 'room' && validCode(segs[1])) {
-      const code = segs[1];
+      const code = segs[1].toUpperCase();
       const action = segs[2];
       if (!action && method === 'POST') return await joinRoom(env, request, code);
       if (action === 'join' && method === 'POST') return await joinRoom(env, request, code);
@@ -682,6 +737,8 @@ export async function onRequest(context) {
       if (action === 'start' && method === 'POST') return await startGame(env, request, code);
       if (action === 'action' && method === 'POST') return await takeAction(env, request, code);
       if (action === 'leave' && method === 'POST') return await leaveRoom(env, request, code);
+      if (action === 'lock' && method === 'POST') return await toggleLock(env, request, code);
+      if (action === 'kick' && method === 'POST') return await kickPlayer(env, request, code);
     }
     if (path === 'load' && method === 'GET') return jsonResp({ ok: true, version: 1 });
     return fail('NOT_FOUND', '없는 API입니다', 404);

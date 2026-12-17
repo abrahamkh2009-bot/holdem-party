@@ -302,8 +302,9 @@
     </div>
 
     <div class="room-bar" id="roomBar" style="display:none;">
-      <span>방 코드 <span class="room-code-chip" id="roomCodeChip">----</span> <span style="font-size:11px;color:var(--text-dim)" id="roomCount"></span></span>
+      <span>방 코드 <span class="room-code-chip" id="roomCodeChip">------</span> <span style="font-size:11px;color:var(--text-dim)" id="roomCount"></span></span>
       <span style="display:flex;gap:5px;">
+        <button class="mini-btn" id="btnToggleLock" type="button" style="display:none;">🔓 열림</button>
         <button class="mini-btn primary" id="btnCopyInvite" type="button">🔗 초대 링크 복사</button>
         <button class="mini-btn" id="btnLeaveRoom" type="button">나가기</button>
       </span>
@@ -312,7 +313,7 @@
     <div class="lobby-screen" id="lobbyScreen">
       <div class="lobby-inner">
         <div class="lobby-title">🃏 친구랑 같이 홀덤</div>
-        <div class="lobby-sub">방을 만들거나, 친구에게 받은 4자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.</div>
+        <div class="lobby-sub">방을 만들거나, 친구에게 받은 6자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.</div>
         <div class="lobby-card">
           <div class="lobby-label">내 닉네임</div>
           <input class="nick-input" id="lobbyNick" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off" />
@@ -324,7 +325,7 @@
         <div class="lobby-card">
           <div class="lobby-label">방 코드로 입장</div>
           <div class="lobby-row">
-            <input class="code-input" id="lobbyCode" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off" />
+            <input class="code-input" id="lobbyCode" maxlength="6" placeholder="A7K9M2" autocomplete="off" style="text-transform:uppercase;" />
             <button class="big-btn green" id="btnJoinRoom" type="button" style="padding:10px 16px;font-size:14px;white-space:nowrap;">입장</button>
           </div>
         </div>
@@ -521,6 +522,7 @@
       let appMode = 'ai'; // 'ai' | 'multi'
       let pollTimer = null;
       let multiState = null;
+      let lastMultiJson = '';
 
       // ================== AI 모드 엔진 ==================
       const START_CHIPS = 1000;
@@ -794,8 +796,19 @@
       function showRoomChrome() {
         showRoomTable();
         document.getElementById('roomBar').style.display = 'flex';
-        document.getElementById('roomCodeChip').textContent = roomCode || '----';
+        document.getElementById('roomCodeChip').textContent = roomCode || '------';
         document.getElementById('roomCount').textContent = multiState ? `· ${multiState.players.length}/6명` : '';
+        const me = multiState && multiState.players ? multiState.players.find(p => p.isMe) : null;
+        const lockBtn = document.getElementById('btnToggleLock');
+        if (lockBtn) {
+          if (me && me.isHost) {
+            lockBtn.style.display = '';
+            lockBtn.textContent = multiState.locked ? '🔒 잠김' : '🔓 열림';
+            lockBtn.className = multiState.locked ? 'mini-btn primary' : 'mini-btn';
+          } else {
+            lockBtn.style.display = 'none';
+          }
+        }
       }
 
       function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
@@ -824,7 +837,7 @@
       function exitRoomToLobby(message) {
         stopPolling();
         if (roomCode) saveToken(roomCode, null);
-        roomCode = null; playerToken = null; multiState = null;
+        roomCode = null; playerToken = null; multiState = null; lastMultiJson = '';
         try { localStorage.removeItem(ROOM_KEY); } catch (_) {}
         setUrlRoom(null);
         showLobby(message || '');
@@ -851,10 +864,10 @@
 
       async function joinRoom(codeInput) {
         if (multiBusy) return;
-        const code = String(codeInput || '').replace(/\D/g, '');
+        const code = String(codeInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const err = document.getElementById('lobbyError');
         err.textContent = '';
-        if (!/^\d{4}$/.test(code)) { err.textContent = '4자리 방 코드를 입력해 주세요'; return; }
+        if (!/^[A-Z0-9]{4,6}$/.test(code)) { err.textContent = '방 코드(6자리)를 입력해 주세요'; return; }
         multiBusy = true;
         try {
           const saved = getSavedToken(code);
@@ -869,6 +882,7 @@
           await enterRoom(code, data.token, data.state);
         } catch (e) {
           if (e.code === 'ROOM_NOT_FOUND') err.textContent = '그런 방 코드가 없어요. 코드를 확인해 주세요';
+          else if (e.code === 'ROOM_LOCKED') err.textContent = '방장이 입장을 잠갔어요 🔒';
           else if (e.code === 'ROOM_FULL') err.textContent = '방이 꽉 찼어요 (최대 6명)';
           else err.textContent = e.message || '입장하지 못했어요';
         } finally { multiBusy = false; }
@@ -900,6 +914,9 @@
         try {
           const data = await api(`api/room/${roomCode}/state`, 'GET', null, playerToken);
           if (roomCode !== data.code) return;
+          const nextJson = JSON.stringify(data.state);
+          if (nextJson === lastMultiJson) return;
+          lastMultiJson = nextJson;
           multiState = data.state;
           if (multiState.myIdx < 0) { exitRoomToLobby('테이블에서 나갔어요'); return; }
           showRoomChrome();
@@ -917,6 +934,7 @@
         try {
           const data = await api(`api/room/${roomCode}/action`, 'POST', payload, playerToken);
           multiState = data.state;
+          lastMultiJson = JSON.stringify(data.state);
           renderMulti();
         } catch (e) {
           if (e.message) showToast(e.message);
@@ -929,9 +947,39 @@
         try {
           const data = await api(`api/room/${roomCode}/start`, 'POST', {}, playerToken);
           multiState = data.state;
+          lastMultiJson = JSON.stringify(data.state);
           renderMulti();
         } catch (e) {
           showToast(e.message || '시작하지 못했어요');
+        } finally { multiBusy = false; }
+      }
+
+      async function toggleLock() {
+        if (multiBusy || !roomCode) return;
+        multiBusy = true;
+        try {
+          const data = await api(`api/room/${roomCode}/lock`, 'POST', {}, playerToken);
+          multiState = data.state;
+          lastMultiJson = JSON.stringify(data.state);
+          showRoomChrome();
+          showToast(multiState.locked ? '방 입장을 잠갔어요 🔒' : '방 입장을 열었어요 🔓');
+        } catch (e) {
+          showToast(e.message || '변경하지 못했어요');
+        } finally { multiBusy = false; }
+      }
+
+      async function kickPlayer(targetId) {
+        if (multiBusy || !roomCode) return;
+        multiBusy = true;
+        try {
+          const data = await api(`api/room/${roomCode}/kick`, 'POST', { playerId: targetId }, playerToken);
+          multiState = data.state;
+          lastMultiJson = JSON.stringify(data.state);
+          showRoomChrome();
+          renderMulti();
+          showToast('플레이어를 내보냈어요');
+        } catch (e) {
+          showToast(e.message || '내보내지 못했어요');
         } finally { multiBusy = false; }
       }
 
@@ -982,7 +1030,11 @@
             waitingBox.style.display = 'flex';
             document.getElementById('waitCode').textContent = roomCode;
             document.getElementById('waitLink').textContent = inviteLinkFor(roomCode);
-            document.getElementById('waitingList').innerHTML = st.players.map(p => `<span class="waiting-pill">${esc(p.name)}${p.isHost ? ' 👑' : ''}</span>`).join('');
+            const meHost = !!(st.players.find(p => p.isMe && p.isHost));
+            document.getElementById('waitingList').innerHTML = st.players.map(p => `<span class="waiting-pill">${esc(p.name)}${p.isHost ? ' 👑' : (meHost ? ` <button type="button" data-kick="${esc(p.id)}" style="background:none;border:none;color:#fda4af;cursor:pointer;font-weight:900;padding:0 2px;">✕</button>` : '')}</span>`).join('');
+            document.querySelectorAll('#waitingList [data-kick]').forEach(btn => {
+              btn.onclick = () => kickPlayer(btn.dataset.kick);
+            });
           } else {
             waitingBox.style.display = 'none';
           }
@@ -998,6 +1050,7 @@
 
         const oppRow = document.getElementById('opponentsRow');
         const opps = st.players.filter(p => !p.isMe);
+        const amHost = appMode === 'multi' && !!(st.players.find(p => p.isMe && p.isHost));
         oppRow.innerHTML = opps.map(p => {
           const isTurn = st.street !== 'showdown' && st.street !== 'idle' && st.street !== 'lobby' && st.currentTurnId === p.id;
           const isWin = (st.winnerIds || []).includes(p.id);
@@ -1011,6 +1064,7 @@
               <div class="seat-head">
                 <span class="seat-name">${esc(p.name)}</span>
                 ${st.dealerId === p.id ? '<span class="dealer-chip">D</span>' : ''}
+                ${amHost ? `<button type="button" data-kick="${esc(p.id)}" title="내보내기" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;font-weight:900;padding:0 2px;margin-left:2px;">✕</button>` : ''}
               </div>
               <div class="seat-chips">🪙 ${p.chips.toLocaleString()}</div>
               <div class="seat-cards">${cardsHtml}</div>
@@ -1018,6 +1072,11 @@
             </div>
           `;
         }).join('');
+        if (amHost) {
+          oppRow.querySelectorAll('[data-kick]').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); kickPlayer(btn.dataset.kick); };
+          });
+        }
 
         // 내 좌석
         const me = st.players.find(p => p.isMe) || null;
@@ -1183,7 +1242,7 @@
       document.getElementById('btnCreateRoom').onclick = createRoom;
       document.getElementById('btnJoinRoom').onclick = () => joinRoom(document.getElementById('lobbyCode').value);
       document.getElementById('lobbyCode').addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       });
       document.getElementById('lobbyCode').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') joinRoom(e.target.value);
@@ -1191,9 +1250,10 @@
       document.getElementById('lobbyNick').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           const c = document.getElementById('lobbyCode').value;
-          if (/^\d{4}$/.test(c)) joinRoom(c);
+          if (/^[A-Z0-9]{4,6}$/.test(c)) joinRoom(c);
         }
       });
+      document.getElementById('btnToggleLock').onclick = toggleLock;
       document.getElementById('btnCopyInvite').onclick = copyInvite;
       document.getElementById('btnCopyInvite2').onclick = copyInvite;
       document.getElementById('btnLeaveRoom').onclick = leaveRoom;
@@ -1201,8 +1261,8 @@
       // ---------- 시작 ----------
       (async function init() {
         let roomParam = '';
-        try { roomParam = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4); } catch (_) {}
-        if (roomParam.length === 4) {
+        try { roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); } catch (_) {}
+        if (/^[A-Z0-9]{4,6}$/.test(roomParam)) {
           appMode = 'multi';
           document.getElementById('tabMulti').classList.add('active');
           document.getElementById('tabAI').classList.remove('active');
