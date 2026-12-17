@@ -1212,11 +1212,10 @@
           const resumed = await resumeRoom(roomParam);
           if (!resumed) {
             showLobby();
-            if (getSavedNick()) {
-              await joinRoom(roomParam); // 초대 링크 + 저장된 닉네임 → 자동 입장
-            } else {
-              document.getElementById('lobbyNick').focus();
+            if (!getSavedNick()) {
+              document.getElementById('lobbyNick').value = `게스트${Math.floor(10 + Math.random() * 90)}`;
             }
+            await joinRoom(roomParam); // 초대 링크 → 자동 입장
           }
           return;
         }
