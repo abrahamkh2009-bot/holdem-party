@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+patch_frontend.py

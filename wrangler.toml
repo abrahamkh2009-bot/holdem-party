@@ -1,0 +1,8 @@
+name = "holdem-party"
+compatibility_date = "2026-12-17"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "holdem-party-db"
+database_id = "b8f63f8f-a1f1-4579-bc3b-f5b8f9d9f4cf"

@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>텍사스 홀덤</title>
+  <style>
+    :root {
+      --bg-outer: #06100c;
+      --felt-center: #14533c;
+      --felt-edge: #082319;
+      --rail: #2b1d14;
+      --text-main: #f4f7f5;
+      --text-dim: #9db8ac;
+      --card-bg: #ffffff;
+      --card-back: #1b365d;
+      --card-back-accent: #2d558e;
+      --red: #d92b3a;
+      --black: #16181d;
+      --gold: #f5c451;
+      --panel-bg: rgba(8, 20, 15, 0.92);
+      --border: rgba(255, 255, 255, 0.13);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg-outer); color: var(--text-main);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 960px; margin: 0 auto;
+      padding: env(safe-area-inset-top, 0px) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      gap: 6px; min-width: 0;
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 2px 0; flex-shrink: 0; gap: 6px;
+    }
+
+    .mode-tabs {
+      display: inline-flex; background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px; padding: 2px; border: 1px solid var(--border);
+    }
+    .mode-tab {
+      border: none; background: transparent; color: var(--text-dim);
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .mode-tab.active {
+      background: linear-gradient(135deg, #f5c451, #d97706); color: #1b1202;
+    }
+
+    .top-actions { display: flex; gap: 5px; align-items: center; }
+    .brand-badge {
+      background: rgba(245, 196, 81, 0.16); color: var(--gold);
+      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace; border: 1px solid rgba(245, 196, 81, 0.35);
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      color: var(--text-main); border-radius: 999px; padding: 4px 9px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* 테이블 */
+    .table-wrap {
+      flex: 1; min-height: 0; position: relative;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: radial-gradient(ellipse at center, var(--felt-center) 0%, var(--felt-edge) 82%);
+      border-radius: 34px; border: 6px solid var(--rail);
+      box-shadow: inset 0 0 0 2px rgba(200, 159, 75, 0.45), inset 0 12px 32px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.5);
+      padding: 10px 8px; overflow: hidden;
+    }
+
+    .opponents-row {
+      display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    }
+
+    .seat {
+      background: rgba(5, 16, 11, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px; padding: 5px 7px; min-width: 86px; max-width: 116px;
+      position: relative; transition: border-color 0.2s, opacity 0.2s;
+    }
+    .seat.active-turn { border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 196, 81, 0.55); }
+    .seat.folded { opacity: 0.42; }
+    .seat.winner { border-color: #4ade80; box-shadow: 0 0 18px rgba(74, 222, 128, 0.65); background: rgba(14, 48, 28, 0.92); }
+
+    .seat-head { display: flex; align-items: center; justify-content: space-between; gap: 3px; font-size: 11px; font-weight: 800; }
+    .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dealer-chip {
+      width: 15px; height: 15px; border-radius: 50%; background: #fff; color: #0f172a;
+      font-size: 9px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .seat-chips { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); margin-top: 1px; }
+    .seat-cards { display: flex; gap: 3px; margin-top: 4px; justify-content: center; }
+
+    .seat-badge {
+      position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #f8fafc; font-size: 9px; font-weight: 800;
+      padding: 1px 6px; border-radius: 999px; white-space: nowrap; border: 1px solid rgba(255, 255, 255, 0.22); z-index: 3;
+    }
+    .seat-badge.raise { background: #b45309; border-color: #fbbf24; }
+    .seat-badge.call { background: #1d4ed8; border-color: #60a5fa; }
+    .seat-badge.check { background: #334155; }
+    .seat-badge.fold { background: #7f1d1d; color: #fecaca; }
+    .seat-badge.allin { background: #9333ea; border-color: #e879f9; }
+    .seat-badge.blind { background: #0f766e; border-color: #2dd4bf; }
+    .seat-badge.think { background: #475569; color: #fde68a; }
+
+    .say-bubble {
+      position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+      background: #fff; color: #0f172a; font-size: 10px; font-weight: 800;
+      padding: 2px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); z-index: 4;
+    }
+
+    .board-center {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; min-width: 0; padding: 2px;
+    }
+    .pot-pill {
+      background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(245, 196, 81, 0.45);
+      border-radius: 999px; padding: 3px 12px; display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 800;
+    }
+    .pot-amount { font-family: 'JetBrains Mono', monospace; color: var(--gold); font-size: 14px; }
+    .street-label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em; font-weight: 800; }
+    .community-cards { display: flex; gap: 4px; justify-content: center; align-items: center; min-height: 62px; }
+    .status-banner { font-size: 12px; font-weight: 700; color: #ecfdf5; text-align: center; min-height: 18px; line-height: 1.3; padding: 0 4px; }
+
+    /* 카드 */
+    .card {
+      width: 42px; height: 60px; border-radius: 6px; background: var(--card-bg); color: var(--black);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 3px 4px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42); flex-shrink: 0;
+    }
+    .card.mini { width: 25px; height: 36px; border-radius: 4px; padding: 2px; }
+    .card.hero-card { width: 56px; height: 80px; border-radius: 9px; padding: 5px 6px; }
+    .card.red { color: var(--red); }
+    .card.black { color: var(--black); }
+    .card.back {
+      background: linear-gradient(135deg, var(--card-back) 25%, var(--card-back-accent) 25%, var(--card-back-accent) 50%, var(--card-back) 50%, var(--card-back) 75%, var(--card-back-accent) 75%);
+      background-size: 10px 10px; border: 2px solid #e2e8f0;
+    }
+    .card.placeholder { background: rgba(255, 255, 255, 0.05); border: 1.5px dashed rgba(255, 255, 255, 0.16); box-shadow: none; }
+    .card.highlight { box-shadow: 0 0 0 2.5px var(--gold), 0 4px 14px rgba(245, 196, 81, 0.6); transform: translateY(-3px); }
+
+    .card-rank { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 12px; line-height: 1; }
+    .card.hero-card .card-rank { font-size: 16px; }
+    .card.mini .card-rank { font-size: 9px; }
+    .card-suit { font-size: 17px; line-height: 1; align-self: center; }
+    .card.hero-card .card-suit { font-size: 24px; }
+    .card.mini .card-suit { font-size: 11px; }
+    .card-corner-suit { font-size: 9px; line-height: 1; }
+    .card.hero-card .card-corner-suit { font-size: 12px; }
+    .card.mini .card-corner-suit { display: none; }
+
+    /* 내 좌석 */
+    .hero-area { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .hero-info {
+      background: rgba(5, 16, 11, 0.82); border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 13px; padding: 7px 9px; min-width: 116px; position: relative;
+    }
+    .hero-info.active-turn { border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 196, 81, 0.5); }
+    .hero-info.winner { border-color: #4ade80; box-shadow: 0 0 18px rgba(74, 222, 128, 0.65); }
+
+    .win-bar-wrap { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .win-bar-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #a7f3d0; }
+    .win-bar-track { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .win-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #facc15, #22c55e); transition: width 0.25s; }
+
+    .hero-hand-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .hero-hand-rank {
+      font-size: 11px; font-weight: 800; color: #fde68a; background: rgba(0, 0, 0, 0.6);
+      padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(245, 196, 81, 0.35); white-space: nowrap;
+    }
+    .hero-cards { display: flex; gap: 6px; }
+
+    /* 컨트롤 */
+    .controls {
+      background: var(--panel-bg); border: 1px solid var(--border); border-radius: 16px;
+      padding: 9px; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+    }
+    .raise-row { display: flex; align-items: center; gap: 6px; }
+    .raise-presets { display: flex; gap: 4px; flex-shrink: 0; }
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      color: var(--text-main); border-radius: 7px; padding: 5px 7px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn:disabled { opacity: 0.35; }
+    .raise-slider { flex: 1; accent-color: var(--gold); min-width: 0; }
+    .raise-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; color: var(--gold); min-width: 44px; text-align: right; }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 7px; }
+    .act-btn {
+      border: none; border-radius: 11px; padding: 11px 6px; font-size: 14px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+    }
+    .act-btn:disabled { opacity: 0.3; cursor: default; }
+    .act-sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
+    .btn-fold { background: #3f1d22; color: #fca5a5; border: 1px solid #7f1d1d; }
+    .btn-call { background: #1d4ed8; color: #ffffff; }
+    .btn-raise { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1b1202; }
+    .btn-next { grid-column: 1 / -1; background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; font-size: 15px; padding: 13px; }
+
+    /* 멀티플레이 로비 입력 */
+    .join-row { display: flex; gap: 6px; }
+    .nick-input {
+      flex: 1; min-width: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 700; outline: none;
+    }
+    .join-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; border: none;
+      border-radius: 10px; padding: 0 16px; font-size: 14px; font-weight: 900; cursor: pointer;
+    }
+
+
+    /* 멀티플레이 로비 · 방 바 */
+    .room-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(8, 20, 15, 0.92); border: 1px solid var(--border);
+      border-radius: 12px; padding: 5px 8px; flex-shrink: 0;
+    }
+    .room-code-chip { font-family: 'JetBrains Mono', monospace; font-weight: 900; color: var(--gold); font-size: 14px; letter-spacing: 0.12em; }
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      color: var(--text-main); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .mini-btn.primary { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; border: none; }
+
+    .lobby-screen {
+      flex: 1; min-height: 0; display: none; flex-direction: column; gap: 10px;
+      background: radial-gradient(ellipse at center, var(--felt-center) 0%, var(--felt-edge) 82%);
+      border-radius: 34px; border: 6px solid var(--rail);
+      box-shadow: inset 0 0 0 2px rgba(200, 159, 75, 0.45), inset 0 12px 32px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.5);
+      padding: 16px 14px; overflow-y: auto;
+    }
+    .lobby-screen.open { display: flex; }
+    .lobby-inner { margin: auto 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; align-self: center; }
+    .lobby-title { font-size: 19px; font-weight: 900; text-align: center; }
+    .lobby-sub { font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.55; }
+    .lobby-card { background: rgba(5, 16, 11, 0.82); border: 1.5px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .lobby-label { font-size: 11px; font-weight: 800; color: var(--text-dim); }
+    .lobby-row { display: flex; gap: 6px; }
+    .code-input {
+      flex: 1; min-width: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 18px; font-weight: 900;
+      letter-spacing: 0.3em; text-align: center; outline: none; font-family: 'JetBrains Mono', monospace;
+    }
+    .big-btn { border: none; border-radius: 11px; padding: 13px 14px; font-size: 15px; font-weight: 900; cursor: pointer; }
+    .big-btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; }
+    .big-btn.gold { background: linear-gradient(135deg, #f5c451, #d97706); color: #1b1202; }
+    .big-btn:disabled { opacity: 0.4; }
+    .lobby-error { color: #fca5a5; font-size: 12px; font-weight: 700; text-align: center; min-height: 16px; }
+    .invite-box {
+      background: rgba(245, 196, 81, 0.1); border: 1px dashed rgba(245, 196, 81, 0.5);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .invite-link { font-size: 11px; color: #fde68a; word-break: break-all; font-family: 'JetBrains Mono', monospace; }
+    .waiting-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .waiting-pill { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: #0f241b; border: 1px solid rgba(245, 196, 81, 0.5); color: #fde68a;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 800; z-index: 80;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none;
+      align-items: center; justify-content: center; padding: 18px; z-index: 50; backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #0f241b; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px;
+      max-width: 420px; width: 100%; max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 15px; }
+    .modal-body { padding: 12px 15px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+    .rank-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 8px 10px; border-radius: 10px; gap: 8px; }
+    .rank-name { font-weight: 800; color: var(--gold); }
+    .rank-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .rank-ex { font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabAI" type="button">🤖 혼자 (AI)</button>
+        <button class="mode-tab" id="tabMulti" type="button">👥 같이 (멀티)</button>
+      </div>
+      <div class="top-actions">
+        <span class="brand-badge" id="blindBadge">10 / 20</span>
+        <button class="icon-btn" id="btnGuide" type="button">? 족보</button>
+        <button class="icon-btn" id="btnReset" type="button">↺</button>
+      </div>
+    </div>
+
+    <div class="room-bar" id="roomBar" style="display:none;">
+      <span>방 코드 <span class="room-code-chip" id="roomCodeChip">----</span> <span style="font-size:11px;color:var(--text-dim)" id="roomCount"></span></span>
+      <span style="display:flex;gap:5px;">
+        <button class="mini-btn primary" id="btnCopyInvite" type="button">🔗 초대 링크 복사</button>
+        <button class="mini-btn" id="btnLeaveRoom" type="button">나가기</button>
+      </span>
+    </div>
+
+    <div class="lobby-screen" id="lobbyScreen">
+      <div class="lobby-inner">
+        <div class="lobby-title">🃏 친구랑 같이 홀덤</div>
+        <div class="lobby-sub">방을 만들거나, 친구에게 받은 4자리 방 코드를 입력하세요.<br>최대 6명까지 한 테이블에 앉을 수 있어요.</div>
+        <div class="lobby-card">
+          <div class="lobby-label">내 닉네임</div>
+          <input class="nick-input" id="lobbyNick" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off" />
+        </div>
+        <div class="lobby-card">
+          <div class="lobby-label">새 방 만들기</div>
+          <button class="big-btn gold" id="btnCreateRoom" type="button">🏠 방 만들기</button>
+        </div>
+        <div class="lobby-card">
+          <div class="lobby-label">방 코드로 입장</div>
+          <div class="lobby-row">
+            <input class="code-input" id="lobbyCode" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off" />
+            <button class="big-btn green" id="btnJoinRoom" type="button" style="padding:10px 16px;font-size:14px;white-space:nowrap;">입장</button>
+          </div>
+        </div>
+        <div class="lobby-error" id="lobbyError"></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="opponents-row" id="opponentsRow"></div>
+
+      <div class="board-center">
+        <div class="invite-box" id="waitingBox" style="display:none; width:100%; max-width:320px; align-items:center; text-align:center;">
+          <div style="font-size:12px;font-weight:800;color:#fde68a;">🎟️ 방 코드 <span id="waitCode" style="font-family:'JetBrains Mono',monospace;font-size:20px;letter-spacing:.22em;"></span></div>
+          <div class="invite-link" id="waitLink"></div>
+          <button class="mini-btn primary" id="btnCopyInvite2" type="button">🔗 초대 링크 복사</button>
+          <div class="waiting-list" id="waitingList"></div>
+        </div>
+        <div class="street-label" id="streetLabel">PREFLOP</div>
+        <div class="pot-pill"><span>POT</span><span class="pot-amount" id="potAmount">0</span></div>
+        <div class="community-cards" id="communityCards"></div>
+        <div class="status-banner" id="statusBanner">게임을 시작합니다</div>
+      </div>
+
+      <div class="hero-area">
+        <div class="hero-info" id="heroSeat"></div>
+        <div class="hero-hand-wrap">
+          <div class="hero-hand-rank" id="heroHandRank">대기 중</div>
+          <div class="hero-cards" id="heroCards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="raise-row" id="raiseRow">
+        <div class="raise-presets">
+          <button class="preset-btn" data-preset="min" type="button">최소</button>
+          <button class="preset-btn" data-preset="half" type="button">1/2</button>
+          <button class="preset-btn" data-preset="pot" type="button">팟</button>
+          <button class="preset-btn" data-preset="allin" type="button">올인</button>
+        </div>
+        <input class="raise-slider" id="raiseSlider" type="range" min="20" max="1000" step="10" value="40" />
+        <div class="raise-val" id="raiseVal">40</div>
+      </div>
+      <div class="action-row" id="actionRow"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div class="modal-head">
+        <span>🃏 텍사스 홀덤 족보 (높은 순)</span>
+        <button class="icon-btn" id="btnCloseGuide" type="button">닫기</button>
+      </div>
+      <div class="modal-body" id="guideBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SUITS = ['s', 'h', 'd', 'c'];
+      const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
+      const RANK_SYM = { 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+      const HAND_NAMES = ['하이카드', '원페어', '투페어', '트리플', '스트레이트', '플러시', '풀하우스', '포카드', '스트레이트 플러시', '로열 스트레이트 플러시'];
+      const GUIDE_LIST = [
+        ['로열 스트레이트 플러시', '같은 무늬 10-J-Q-K-A', 'A♠ K♠ Q♠ J♠ 10♠'],
+        ['스트레이트 플러시', '같은 무늬 연속 숫자 5장', '9♥ 8♥ 7♥ 6♥ 5♥'],
+        ['포카드', '같은 숫자 4장', 'K♠ K♥ K♦ K♣ 4♠'],
+        ['풀하우스', '트리플 + 원페어', 'Q♠ Q♥ Q♦ 7♣ 7♠'],
+        ['플러시', '같은 무늬 5장', 'A♦ J♦ 9♦ 6♦ 2♦'],
+        ['스트레이트', '연속 숫자 5장 (A-2-3-4-5 포함)', '8♣ 7♦ 6♠ 5♥ 4♣'],
+        ['트리플', '같은 숫자 3장', '10♠ 10♥ 10♦ A♣ 5♠'],
+        ['투페어', '같은 숫자 2장 × 2쌍', 'J♠ J♥ 4♦ 4♣ A♠'],
+        ['원페어', '같은 숫자 2장', 'A♠ A♥ K♦ 8♣ 3♠'],
+        ['하이카드', '가장 높은 카드', 'A♠ Q♦ 9♣ 6♥ 2♠']
+      ];
+
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function evaluate5(cards) {
+        const ranks = cards.map(c => c.r).sort((a, b) => b - a);
+        const suits = cards.map(c => c.s);
+        const isFlush = suits.every(s => s === suits[0]);
+        let isStraight = false, straightHigh = 0;
+        const unique = [...new Set(ranks)];
+        if (unique.length === 5) {
+          if (unique[0] - unique[4] === 4) { isStraight = true; straightHigh = unique[0]; }
+          else if (unique[0] === 14 && unique[1] === 5 && unique[4] === 2) { isStraight = true; straightHigh = 5; }
+        }
+        const counts = new Map();
+        for (const r of ranks) counts.set(r, (counts.get(r) || 0) + 1);
+        const groups = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+        if (isFlush && isStraight) return straightHigh === 14 ? [9, 14] : [8, straightHigh];
+        if (groups[0][1] === 4) return [7, groups[0][0], groups[1][0]];
+        if (groups[0][1] === 3 && groups[1][1] === 2) return [6, groups[0][0], groups[1][0]];
+        if (isFlush) return [5, ...ranks];
+        if (isStraight) return [4, straightHigh];
+        if (groups[0][1] === 3) return [3, groups[0][0], groups[1][0], groups[2][0]];
+        if (groups[0][1] === 2 && groups[1][1] === 2) return [2, groups[0][0], groups[1][0], groups[2][0]];
+        if (groups[0][1] === 2) return [1, groups[0][0], groups[1][0], groups[2][0], groups[3][0]];
+        return [0, ...ranks];
+      }
+
+      function compareScore(a, b) {
+        const len = Math.max(a.length, b.length);
+        for (let i = 0; i < len; i++) {
+          const av = a[i] || 0, bv = b[i] || 0;
+          if (av !== bv) return av - bv;
+        }
+        return 0;
+      }
+
+      function bestHand(cards) {
+        if (cards.length < 5) {
+          const sorted = [...cards].sort((a, b) => b.r - a.r);
+          if (sorted.length === 2 && sorted[0].r === sorted[1].r) {
+            return { score: [1, sorted[0].r], label: `원페어 (${RANK_SYM[sorted[0].r]})`, bestCards: sorted };
+          }
+          const hi = sorted[0];
+          return { score: [0, ...(sorted.map(c => c.r))], label: hi ? `하이카드 ${RANK_SYM[hi.r]}` : '대기 중', bestCards: sorted };
+        }
+        let bestScore = null, bestCombo = null;
+        const n = cards.length;
+        for (let i = 0; i < n - 4; i++)
+          for (let j = i + 1; j < n - 3; j++)
+            for (let k = j + 1; k < n - 2; k++)
+              for (let l = k + 1; l < n - 1; l++)
+                for (let m = l + 1; m < n; m++) {
+                  const combo = [cards[i], cards[j], cards[k], cards[l], cards[m]];
+                  const sc = evaluate5(combo);
+                  if (!bestScore || compareScore(sc, bestScore) > 0) { bestScore = sc; bestCombo = combo; }
+                }
+        const cat = bestScore[0];
+        let detail = HAND_NAMES[cat];
+        if (cat === 1) detail += ` (${RANK_SYM[bestScore[1]]})`;
+        else if (cat === 2) detail += ` (${RANK_SYM[bestScore[1]]}·${RANK_SYM[bestScore[2]]})`;
+        else if (cat === 3 || cat === 7) detail += ` (${RANK_SYM[bestScore[1]]})`;
+        else if (cat === 4 || cat === 8) detail += ` (${RANK_SYM[bestScore[1]]} 하이)`;
+        else if (cat === 6) detail += ` (${RANK_SYM[bestScore[1]]} 풀)`;
+        return { score: bestScore, label: detail, bestCards: bestCombo };
+      }
+
+      function calcWinPct(heroHand, curBoard, oppCount) {
+        if (heroHand.length < 2 || oppCount <= 0) return 100;
+        const used = new Set([...heroHand, ...curBoard].map(c => `${c.r}${c.s}`));
+        const avail = [];
+        for (const s of SUITS) for (let r = 2; r <= 14; r++) if (!used.has(`${r}${s}`)) avail.push({ r, s });
+        const trials = 90;
+        let wins = 0;
+        const needBoard = 5 - curBoard.length;
+        for (let t = 0; t < trials; t++) {
+          const pick = needBoard + oppCount * 2;
+          for (let i = 0; i < pick; i++) {
+            const j = i + Math.floor(Math.random() * (avail.length - i));
+            [avail[i], avail[j]] = [avail[j], avail[i]];
+          }
+          const simBoard = [...curBoard, ...avail.slice(0, needBoard)];
+          const mySc = bestHand([...heroHand, ...simBoard]).score;
+          let beat = true, tie = false;
+          for (let o = 0; o < oppCount; o++) {
+            const oh = avail.slice(needBoard + o * 2, needBoard + o * 2 + 2);
+            const osc = bestHand([...oh, ...simBoard]).score;
+            const cmp = compareScore(mySc, osc);
+            if (cmp < 0) { beat = false; break; }
+            if (cmp === 0) tie = true;
+          }
+          if (beat) wins += tie ? 0.5 : 1;
+        }
+        return Math.round((wins / trials) * 100);
+      }
+
+      function cardHTML(card, { mini = false, hero = false, faceDown = false, highlight = false } = {}) {
+        if (!card) return `<div class="card placeholder"></div>`;
+        if (faceDown || card.hidden) return `<div class="card back ${mini ? 'mini' : ''} ${hero ? 'hero-card' : ''}"></div>`;
+        const isRed = card.s === 'h' || card.s === 'd';
+        return `
+          <div class="card ${isRed ? 'red' : 'black'} ${mini ? 'mini' : ''} ${hero ? 'hero-card' : ''} ${highlight ? 'highlight' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="card-rank">${RANK_SYM[card.r]}</span>
+              <span class="card-corner-suit">${SUIT_SYM[card.s]}</span>
+            </div>
+            <div class="card-suit">${SUIT_SYM[card.s]}</div>
+            <div style="display:flex;justify-content:flex-end;">
+              <span class="card-corner-suit">${RANK_SYM[card.r]}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // ================== 모드 전환 상태 ==================
+      let appMode = 'ai'; // 'ai' | 'multi'
+      let pollTimer = null;
+      let multiState = null;
+
+      // ================== AI 모드 엔진 ==================
+      const START_CHIPS = 1000;
+      const CHALLENGERS = ['도윤', '서연', '하준', '예은', '현우'];
+      let chPtr = 0;
+
+      function loadChips() {
+        try {
+          const v = parseInt(localStorage.getItem('holdem_hero_chips'), 10);
+          if (!Number.isNaN(v) && v >= 0) return v;
+        } catch (_) {}
+        return START_CHIPS;
+      }
+      function saveChips(v) { try { localStorage.setItem('holdem_hero_chips', String(v)); } catch (_) {} }
+
+      const aiPlayers = [
+        { id: 0, name: '나', isHuman: true, chips: loadChips(), hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, acted: false, badge: '', badgeType: '', say: '' },
+        { id: 1, name: '수아', isHuman: false, chips: START_CHIPS, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, acted: false, badge: '', badgeType: '', say: '', style: 'tight' },
+        { id: 2, name: '민재', isHuman: false, chips: START_CHIPS, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, acted: false, badge: '', badgeType: '', say: '', style: 'aggro' },
+        { id: 3, name: '지훈', isHuman: false, chips: START_CHIPS, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, acted: false, badge: '', badgeType: '', say: '', style: 'balanced' }
+      ];
+      let aiHandCount = 0, aiSb = 10, aiBb = 20, aiDeck = [], aiBoard = [], aiDealer = 0, aiTurn = 0, aiStreet = 'idle';
+      let aiPot = 0, aiCurBet = 0, aiMinRaise = 20, aiWinners = [], aiWinKeys = new Set(), aiReveal = false, aiTimer = null, aiBanner = '';
+
+      function makeDeck() {
+        const d = [];
+        for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push({ r, s });
+        for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+        return d;
+      }
+
+      function aiStartHand() {
+        clearTimeout(aiTimer);
+        aiHandCount++;
+        if (aiHandCount > 1 && aiHandCount % 5 === 1) { aiSb = Math.min(50, aiSb + 10); aiBb = aiSb * 2; }
+        aiWinners = []; aiWinKeys = new Set(); aiReveal = false;
+        for (let i = 1; i <= 3; i++) {
+          if (aiPlayers[i].chips < aiBb) {
+            aiPlayers[i].name = CHALLENGERS[chPtr++ % CHALLENGERS.length];
+            aiPlayers[i].chips = START_CHIPS; aiPlayers[i].say = '도전!';
+          } else aiPlayers[i].say = '';
+        }
+        aiDealer = (aiDealer + 1) % 4;
+        aiDeck = makeDeck(); aiBoard = []; aiPot = 0; aiCurBet = aiBb; aiMinRaise = aiBb; aiStreet = 'preflop';
+        for (const p of aiPlayers) {
+          p.hand = [aiDeck.pop(), aiDeck.pop()]; p.bet = 0; p.totalBet = 0; p.folded = false; p.allIn = false; p.acted = false; p.badge = ''; p.badgeType = '';
+        }
+        const post = (idx, amt, lbl) => {
+          const p = aiPlayers[idx], act = Math.min(p.chips, amt);
+          p.chips -= act; p.bet += act; p.totalBet += act; aiPot += act;
+          if (p.chips === 0) p.allIn = true;
+          p.badge = `${lbl} ${act}`; p.badgeType = 'blind';
+        };
+        post((aiDealer + 1) % 4, aiSb, 'SB');
+        post((aiDealer + 2) % 4, aiBb, 'BB');
+        aiTurn = (aiDealer + 3) % 4;
+        aiBanner = `${aiPlayers[aiTurn].name} 차례입니다`;
+        renderAI();
+        if (!aiPlayers[aiTurn].isHuman) aiSchedule();
+      }
+
+      function aiHandle(idx, type, target) {
+        const p = aiPlayers[idx]; p.say = '';
+        if (type === 'fold') {
+          p.folded = true; p.acted = true; p.badge = '다이'; p.badgeType = 'fold';
+        } else if (type === 'check') {
+          p.acted = true; p.badge = '체크'; p.badgeType = 'check';
+        } else if (type === 'call') {
+          const need = Math.min(p.chips, Math.max(0, aiCurBet - p.bet));
+          p.chips -= need; p.bet += need; p.totalBet += need; aiPot += need; p.acted = true;
+          if (p.chips === 0) { p.allIn = true; p.badge = `올인 ${p.bet}`; p.badgeType = 'allin'; }
+          else { p.badge = `콜 ${need}`; p.badgeType = 'call'; }
+        } else if (type === 'raise') {
+          const add = Math.min(p.chips, Math.max(0, target - p.bet)), nb = p.bet + add, diff = nb - aiCurBet;
+          if (diff > 0) {
+            aiMinRaise = Math.max(aiBb, diff); aiCurBet = nb;
+            for (const o of aiPlayers) if (o.id !== idx && !o.folded && !o.allIn) o.acted = false;
+          }
+          p.chips -= add; p.bet = nb; p.totalBet += add; aiPot += add; p.acted = true;
+          if (p.chips === 0) { p.allIn = true; p.badge = `올인 ${p.bet}`; p.badgeType = 'allin'; }
+          else { p.badge = `레이즈 ${p.bet}`; p.badgeType = 'raise'; if (!p.isHuman && Math.random() < 0.5) p.say = '한번 가보자!'; }
+        }
+        if (idx === 0) saveChips(p.chips);
+        aiAdvance();
+      }
+
+      function aiNext(from) {
+        for (let o = 1; o <= 4; o++) { const idx = (from + o) % 4; if (!aiPlayers[idx].folded && !aiPlayers[idx].allIn) return idx; }
+        return -1;
+      }
+
+      function aiAdvance() {
+        const alive = aiPlayers.filter(p => !p.folded);
+        if (alive.length === 1) {
+          const w = alive[0]; w.chips += aiPot; aiWinners = [w.id]; aiStreet = 'showdown';
+          saveChips(aiPlayers[0].chips); aiBanner = `🏆 ${w.name} 단독 승리! (+${aiPot})`; renderAI(); return;
+        }
+        const canAct = alive.filter(p => !p.allIn);
+        const done = canAct.every(p => p.acted && p.bet === aiCurBet);
+        if (done || (canAct.length <= 1 && canAct.every(p => p.bet >= aiCurBet || p.acted))) {
+          for (const p of aiPlayers) { p.bet = 0; p.acted = false; p.say = ''; if (!p.folded && !p.allIn) { p.badge = ''; p.badgeType = ''; } }
+          aiCurBet = 0; aiMinRaise = aiBb;
+          if (aiStreet === 'preflop') { aiStreet = 'flop'; aiBoard.push(aiDeck.pop(), aiDeck.pop(), aiDeck.pop()); }
+          else if (aiStreet === 'flop') { aiStreet = 'turn'; aiBoard.push(aiDeck.pop()); }
+          else if (aiStreet === 'turn') { aiStreet = 'river'; aiBoard.push(aiDeck.pop()); }
+          else { aiShowdown(); return; }
+          if (aiPlayers.filter(p => !p.folded && !p.allIn).length <= 1) {
+            aiReveal = true; aiBanner = '🔥 올인 쇼다운!'; renderAI();
+            aiTimer = setTimeout(aiAdvance, 950); return;
+          }
+          aiTurn = aiNext(aiDealer);
+          aiBanner = `${aiStreet.toUpperCase()} — ${aiPlayers[aiTurn].name} 차례`;
+          renderAI();
+          if (!aiPlayers[aiTurn].isHuman) aiSchedule();
+          return;
+        }
+        aiTurn = aiNext(aiTurn);
+        aiBanner = `${aiPlayers[aiTurn].name} 차례입니다`;
+        renderAI();
+        if (!aiPlayers[aiTurn].isHuman) aiSchedule();
+      }
+
+      function aiShowdown() {
+        aiStreet = 'showdown';
+        const cont = aiPlayers.filter(p => !p.folded);
+        const ev = new Map(cont.map(p => [p.id, bestHand([...p.hand, ...aiBoard])]));
+        const lvls = [...new Set(aiPlayers.filter(p => p.totalBet > 0).map(p => p.totalBet))].sort((a, b) => a - b);
+        let prev = 0, ws = new Set(), msg = '';
+        for (const l of lvls) {
+          const sl = l - prev; if (sl <= 0) continue;
+          let sp = 0;
+          for (const p of aiPlayers) { if (p.totalBet >= l) sp += sl; else if (p.totalBet > prev) sp += (p.totalBet - prev); }
+          const elig = cont.filter(p => p.totalBet >= l); if (!elig.length) continue;
+          let bsc = null, lw = [];
+          for (const p of elig) { const sc = ev.get(p.id).score; const cmp = !bsc ? 1 : compareScore(sc, bsc); if (cmp > 0) { bsc = sc; lw = [p]; } else if (cmp === 0) lw.push(p); }
+          const sh = Math.floor(sp / lw.length); let rem = sp - sh * lw.length;
+          for (const w of lw) { const g = sh + (rem > 0 ? 1 : 0); if (rem > 0) rem--; w.chips += g; ws.add(w.id); }
+          if (l === lvls[lvls.length - 1] || !msg) msg = `🏆 ${lw.map(w => w.name).join(', ')} 승리! (${ev.get(lw[0].id).label})`;
+          prev = l;
+        }
+        aiWinners = [...ws];
+        for (const id of aiWinners) for (const c of ev.get(id).bestCards) aiWinKeys.add(`${c.r}${c.s}`);
+        saveChips(aiPlayers[0].chips);
+        aiBanner = msg || '쇼다운 종료';
+        renderAI();
+      }
+
+      function aiSchedule() {
+        clearTimeout(aiTimer);
+        const p = aiPlayers[aiTurn];
+        if (!p || p.isHuman || p.folded || p.allIn) return;
+        p.badge = '고민 중...'; p.badgeType = 'think'; renderAI();
+        aiTimer = setTimeout(() => {
+          const toCall = Math.max(0, aiCurBet - p.bet);
+          const ev = bestHand([...p.hand, ...aiBoard]), cat = ev.score[0];
+          const hi = Math.max(p.hand[0].r, p.hand[1].r), rnd = Math.random();
+          let str = cat * 22 + (hi >= 11 ? 10 : 0) + (p.style === 'aggro' ? 12 : p.style === 'tight' ? -8 : 0);
+          if (toCall === 0) {
+            if (str >= 34 && p.chips > aiBb && rnd < 0.45) aiHandle(p.id, 'raise', Math.min(p.bet + p.chips, aiCurBet + aiBb));
+            else aiHandle(p.id, 'check', 0);
+          } else {
+            if (toCall / Math.max(1, aiPot) > 0.65 && str < 25 && rnd < 0.78) aiHandle(p.id, 'fold', 0);
+            else if (str >= 46 && p.chips > toCall + aiMinRaise && rnd < 0.35) aiHandle(p.id, 'raise', Math.min(p.bet + p.chips, aiCurBet + aiMinRaise));
+            else aiHandle(p.id, 'call', 0);
+          }
+        }, 640);
+      }
+
+      function renderAI() {
+        if (appMode !== 'ai') return;
+        const inHandAI = aiStreet === 'preflop' || aiStreet === 'flop' || aiStreet === 'turn' || aiStreet === 'river';
+        renderTable({
+          players: aiPlayers.map((p, i) => ({ ...p, isMe: i === 0 })),
+          board: aiBoard,
+          dealerId: aiPlayers[aiDealer] ? aiPlayers[aiDealer].id : null,
+          currentTurnId: inHandAI && aiPlayers[aiTurn] ? aiPlayers[aiTurn].id : null,
+          street: aiStreet,
+          pot: aiPot,
+          currentBet: aiCurBet,
+          minRaise: aiMinRaise,
+          sb: aiSb, bb: aiBb,
+          winnerIds: aiWinners.map(i => aiPlayers[i] ? aiPlayers[i].id : i),
+          winCardKeys: [...aiWinKeys],
+          banner: aiBanner,
+          handCount: aiHandCount,
+          revealAll: aiReveal
+        }, {
+          onNext: () => { if (aiPlayers[0].chips < aiBb) { aiPlayers[0].chips = START_CHIPS; saveChips(START_CHIPS); } aiStartHand(); },
+          onFold: () => aiHandle(0, 'fold', 0),
+          onCall: () => aiHandle(0, aiCurBet - aiPlayers[0].bet === 0 ? 'check' : 'call', 0),
+          onRaise: (amt) => aiHandle(0, 'raise', amt)
+        });
+      }
+
+      // ================== 멀티플레이 모드 ==================
+      let roomCode = null;
+      let playerToken = null;
+      let multiBusy = false;
+
+      const NICK_KEY = 'holdem_nick';
+      const ROOM_KEY = 'holdem_last_room';
+      const tokenKey = (code) => `holdem_token_${code}`;
+
+      function getSavedNick() { try { return localStorage.getItem(NICK_KEY) || ''; } catch (_) { return ''; } }
+      function saveNick(n) { try { localStorage.setItem(NICK_KEY, n); } catch (_) {} }
+      function getSavedToken(code) { try { return localStorage.getItem(tokenKey(code)) || ''; } catch (_) { return ''; } }
+      function saveToken(code, tok) {
+        try {
+          if (tok) localStorage.setItem(tokenKey(code), tok);
+          else localStorage.removeItem(tokenKey(code));
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function inviteLinkFor(code) {
+        return `${location.origin}${location.pathname}?room=${code}`;
+      }
+
+      function setUrlRoom(code) {
+        try {
+          const url = code ? `${location.pathname}?room=${code}` : location.pathname;
+          history.replaceState(null, '', url);
+        } catch (_) {}
+      }
+
+      async function api(path, method = 'GET', body = null, token = null) {
+        const opts = { method, headers: { 'Accept': 'application/json' } };
+        if (token) opts.headers['X-Player-Token'] = token;
+        if (body !== null) {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(body);
+        }
+        let res;
+        try { res = await fetch(path, opts); }
+        catch (_) { throw Object.assign(new Error('네트워크 연결을 확인해 주세요'), { code: 'NETWORK' }); }
+        let data = null;
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok || (data && data.error)) {
+          const e = new Error((data && data.message) || '요청에 실패했어요');
+          e.code = (data && data.error) || ('HTTP_' + res.status);
+          e.status = res.status;
+          throw e;
+        }
+        return data;
+      }
+
+      function showLobby(message) {
+        document.getElementById('lobbyScreen').classList.add('open');
+        document.querySelector('.table-wrap').style.display = 'none';
+        document.getElementById('controls').style.display = 'none';
+        document.getElementById('roomBar').style.display = 'none';
+        document.getElementById('lobbyError').textContent = message || '';
+        const nickInput = document.getElementById('lobbyNick');
+        if (!nickInput.value) nickInput.value = getSavedNick();
+      }
+
+      function showRoomTable() {
+        document.getElementById('lobbyScreen').classList.remove('open');
+        document.querySelector('.table-wrap').style.display = '';
+        document.getElementById('controls').style.display = '';
+      }
+
+      function showRoomChrome() {
+        showRoomTable();
+        document.getElementById('roomBar').style.display = 'flex';
+        document.getElementById('roomCodeChip').textContent = roomCode || '----';
+        document.getElementById('roomCount').textContent = multiState ? `· ${multiState.players.length}/6명` : '';
+      }
+
+      function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+      function startPolling() {
+        stopPolling();
+        pollTimer = setInterval(pollMulti, 1200);
+      }
+
+      async function enterRoom(code, token, state) {
+        roomCode = code;
+        playerToken = token;
+        multiState = state;
+        saveToken(code, token);
+        try { localStorage.setItem(ROOM_KEY, code); } catch (_) {}
+        setUrlRoom(code);
+        appMode = 'multi';
+        document.getElementById('tabMulti').classList.add('active');
+        document.getElementById('tabAI').classList.remove('active');
+        clearTimeout(aiTimer);
+        showRoomChrome();
+        renderMulti();
+        startPolling();
+      }
+
+      function exitRoomToLobby(message) {
+        stopPolling();
+        if (roomCode) saveToken(roomCode, null);
+        roomCode = null; playerToken = null; multiState = null;
+        try { localStorage.removeItem(ROOM_KEY); } catch (_) {}
+        setUrlRoom(null);
+        showLobby(message || '');
+      }
+
+      function nicknameFromInput() {
+        const el = document.getElementById('lobbyNick');
+        const nick = (el.value || '').trim().slice(0, 10) || '플레이어';
+        saveNick(nick);
+        return nick;
+      }
+
+      async function createRoom() {
+        if (multiBusy) return;
+        multiBusy = true;
+        document.getElementById('lobbyError').textContent = '';
+        try {
+          const data = await api('api/room', 'POST', { name: nicknameFromInput() });
+          await enterRoom(data.code, data.token, data.state);
+        } catch (e) {
+          document.getElementById('lobbyError').textContent = e.message || '방을 만들지 못했어요';
+        } finally { multiBusy = false; }
+      }
+
+      async function joinRoom(codeInput) {
+        if (multiBusy) return;
+        const code = String(codeInput || '').replace(/\D/g, '');
+        const err = document.getElementById('lobbyError');
+        err.textContent = '';
+        if (!/^\d{4}$/.test(code)) { err.textContent = '4자리 방 코드를 입력해 주세요'; return; }
+        multiBusy = true;
+        try {
+          const saved = getSavedToken(code);
+          let data;
+          try {
+            data = await api(`api/room/${code}/join`, 'POST', { name: nicknameFromInput() }, saved || null);
+          } catch (e) {
+            if (saved && (e.code === 'INVALID_TOKEN' || e.status === 403)) {
+              data = await api(`api/room/${code}/join`, 'POST', { name: nicknameFromInput() }, null);
+            } else throw e;
+          }
+          await enterRoom(code, data.token, data.state);
+        } catch (e) {
+          if (e.code === 'ROOM_NOT_FOUND') err.textContent = '그런 방 코드가 없어요. 코드를 확인해 주세요';
+          else if (e.code === 'ROOM_FULL') err.textContent = '방이 꽉 찼어요 (최대 6명)';
+          else err.textContent = e.message || '입장하지 못했어요';
+        } finally { multiBusy = false; }
+      }
+
+      async function resumeRoom(code) {
+        const saved = getSavedToken(code);
+        if (!saved) return false;
+        try {
+          const data = await api(`api/room/${code}/state`, 'GET', null, saved);
+          await enterRoom(code, saved, data.state);
+          return true;
+        } catch (e) {
+          saveToken(code, null);
+          return false;
+        }
+      }
+
+      async function leaveRoom() {
+        if (!roomCode || !playerToken) { exitRoomToLobby(); return; }
+        const code = roomCode; const tok = playerToken;
+        stopPolling();
+        try { await api(`api/room/${code}/leave`, 'POST', {}, tok); } catch (_) {}
+        exitRoomToLobby();
+      }
+
+      async function pollMulti() {
+        if (appMode !== 'multi' || !roomCode || !playerToken) return;
+        try {
+          const data = await api(`api/room/${roomCode}/state`, 'GET', null, playerToken);
+          if (roomCode !== data.code) return;
+          multiState = data.state;
+          if (multiState.myIdx < 0) { exitRoomToLobby('테이블에서 나갔어요'); return; }
+          showRoomChrome();
+          renderMulti();
+        } catch (e) {
+          if (e.code === 'ROOM_NOT_FOUND' || e.code === 'INVALID_TOKEN') {
+            exitRoomToLobby('방이 종료되었거나 입장 정보가 만료됐어요');
+          }
+        }
+      }
+
+      async function multiAction(payload) {
+        if (multiBusy || !roomCode) return;
+        multiBusy = true;
+        try {
+          const data = await api(`api/room/${roomCode}/action`, 'POST', payload, playerToken);
+          multiState = data.state;
+          renderMulti();
+        } catch (e) {
+          if (e.message) showToast(e.message);
+        } finally { multiBusy = false; }
+      }
+
+      async function multiStart() {
+        if (multiBusy || !roomCode) return;
+        multiBusy = true;
+        try {
+          const data = await api(`api/room/${roomCode}/start`, 'POST', {}, playerToken);
+          multiState = data.state;
+          renderMulti();
+        } catch (e) {
+          showToast(e.message || '시작하지 못했어요');
+        } finally { multiBusy = false; }
+      }
+
+      function renderMulti() {
+        if (appMode !== 'multi' || !multiState) return;
+        renderTable({ ...multiState, revealAll: false }, {
+          onNext: multiStart,
+          onFold: () => multiAction({ type: 'fold' }),
+          onCall: () => {
+            const me = multiState.players.find(p => p.isMe);
+            if (!me) return;
+            const toCall = Math.max(0, multiState.currentBet - me.bet);
+            multiAction({ type: toCall === 0 ? 'check' : 'call' });
+          },
+          onRaise: (amt) => multiAction({ type: 'raise', amount: amt })
+        });
+      }
+
+      async function copyInvite() {
+        if (!roomCode) return;
+        const link = inviteLinkFor(roomCode);
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(link); ok = true; }
+        } catch (_) {}
+        if (!ok) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (_) {}
+        }
+        showToast(ok ? '초대 링크를 복사했어요! 친구에게 보내 보세요 🔗' : '복사에 실패했어요. 링크를 길게 눌러 복사해 주세요');
+      }
+
+      // ================== 공통 테이블 렌더 ==================
+      function renderTable(st, handlers) {
+        document.getElementById('blindBadge').textContent = `${st.sb} / ${st.bb}${st.handCount ? ' · #' + st.handCount : ''}`;
+        document.getElementById('streetLabel').textContent = st.street === 'showdown' ? 'SHOWDOWN' : st.street.toUpperCase();
+        document.getElementById('potAmount').textContent = (st.pot || 0).toLocaleString();
+        document.getElementById('statusBanner').textContent = st.banner || '';
+
+        const waitingBox = document.getElementById('waitingBox');
+        if (waitingBox) {
+          if (st.street === 'lobby' && appMode === 'multi' && roomCode) {
+            waitingBox.style.display = 'flex';
+            document.getElementById('waitCode').textContent = roomCode;
+            document.getElementById('waitLink').textContent = inviteLinkFor(roomCode);
+            document.getElementById('waitingList').innerHTML = st.players.map(p => `<span class="waiting-pill">${esc(p.name)}${p.isHost ? ' 👑' : ''}</span>`).join('');
+          } else {
+            waitingBox.style.display = 'none';
+          }
+        }
+
+        const winKeys = new Set(st.winCardKeys || []);
+        let boardHTML = '';
+        for (let i = 0; i < 5; i++) {
+          const c = st.board[i] || null;
+          boardHTML += cardHTML(c, { highlight: c && winKeys.has(`${c.r}${c.s}`) });
+        }
+        document.getElementById('communityCards').innerHTML = boardHTML;
+
+        const oppRow = document.getElementById('opponentsRow');
+        const opps = st.players.filter(p => !p.isMe);
+        oppRow.innerHTML = opps.map(p => {
+          const isTurn = st.street !== 'showdown' && st.street !== 'idle' && st.street !== 'lobby' && st.currentTurnId === p.id;
+          const isWin = (st.winnerIds || []).includes(p.id);
+          const showFace = (st.street === 'showdown' || st.revealAll) && !p.folded;
+          const cardsHtml = (p.hand && p.hand.length)
+            ? p.hand.map(c => cardHTML(c, { mini: true, faceDown: !showFace || c.hidden, highlight: showFace && !c.hidden && winKeys.has(`${c.r}${c.s}`) })).join('')
+            : `${cardHTML(null, { mini: true })}${cardHTML(null, { mini: true })}`;
+          return `
+            <div class="seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${isWin ? 'winner' : ''}">
+              ${p.say ? `<div class="say-bubble">${esc(p.say)}</div>` : ''}
+              <div class="seat-head">
+                <span class="seat-name">${esc(p.name)}</span>
+                ${st.dealerId === p.id ? '<span class="dealer-chip">D</span>' : ''}
+              </div>
+              <div class="seat-chips">🪙 ${p.chips.toLocaleString()}</div>
+              <div class="seat-cards">${cardsHtml}</div>
+              ${p.badge ? `<div class="seat-badge ${esc(p.badgeType || '')}">${esc(p.badge)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // 내 좌석
+        const me = st.players.find(p => p.isMe) || null;
+        const heroSeat = document.getElementById('heroSeat');
+        const heroCards = document.getElementById('heroCards');
+        const rankEl = document.getElementById('heroHandRank');
+
+        if (!me) {
+          heroSeat.className = 'hero-info';
+          heroSeat.innerHTML = `<div class="seat-head"><span class="seat-name">관전 중</span></div><div class="seat-chips">테이블에 입장하세요</div>`;
+          heroCards.innerHTML = '';
+          rankEl.textContent = `대기 중 (${st.players.length}명 착석)`;
+        } else {
+          const isMyTurn = st.street !== 'showdown' && st.street !== 'idle' && st.street !== 'lobby' && st.currentTurnId === me.id;
+          const isWin = (st.winnerIds || []).includes(me.id);
+          heroSeat.className = `hero-info ${isMyTurn ? 'active-turn' : ''} ${isWin ? 'winner' : ''}`;
+          const aliveOpp = opps.filter(p => !p.folded).length;
+          const winPct = me.folded ? 0 : (me.hand && me.hand.length === 2 && !me.hand[0].hidden ? calcWinPct(me.hand, st.board, aliveOpp) : 0);
+
+          heroSeat.innerHTML = `
+            <div class="seat-head">
+              <span class="seat-name">${esc(me.name)}</span>
+              ${st.dealerId === me.id ? '<span class="dealer-chip">D</span>' : ''}
+            </div>
+            <div class="seat-chips">🪙 ${me.chips.toLocaleString()}</div>
+            <div class="win-bar-wrap">
+              <div class="win-bar-top"><span>승률</span><span>${me.folded || !me.hand.length ? '-' : winPct + '%'}</span></div>
+              <div class="win-bar-track"><div class="win-bar-fill" style="width:${me.folded || !me.hand.length ? 0 : winPct}%"></div></div>
+            </div>
+            ${me.badge ? `<div class="seat-badge ${esc(me.badgeType || '')}">${esc(me.badge)}</div>` : ''}
+          `;
+
+          heroCards.innerHTML = (me.hand && me.hand.length)
+            ? me.hand.map(c => cardHTML(c, { hero: true, highlight: st.street === 'showdown' && !me.folded && !c.hidden && winKeys.has(`${c.r}${c.s}`) })).join('')
+            : '';
+
+          if (me.folded) rankEl.textContent = '다이 (폴드)';
+          else if (me.hand && me.hand.length === 2 && !me.hand[0].hidden) rankEl.textContent = bestHand([...me.hand, ...st.board]).label;
+          else rankEl.textContent = '대기 중';
+        }
+
+        // 하단 컨트롤
+        const raiseRow = document.getElementById('raiseRow');
+        const actionRow = document.getElementById('actionRow');
+
+        if (!me) {
+          raiseRow.style.display = 'none';
+          actionRow.innerHTML = '';
+          return;
+        }
+
+        if (st.street === 'lobby' || st.street === 'showdown' || st.street === 'idle') {
+          raiseRow.style.display = 'none';
+          const canStart = appMode === 'ai' || st.players.length >= 2;
+          actionRow.innerHTML = `
+            <button class="act-btn btn-next" id="btnNext" type="button" ${!canStart ? 'disabled' : ''}>
+              ${!canStart ? '👥 친구 1명 더 오면 시작! (방 코드 공유)' : (me && me.chips < st.bb ? '🪙 리충전 후 다음 판' : '▶ 다음 판 시작')}
+            </button>
+          `;
+          document.getElementById('btnNext').onclick = handlers.onNext;
+          return;
+        }
+
+        const isMyTurn = me && st.currentTurnId === me.id && !me.folded && !me.allIn && !st.revealAll;
+        raiseRow.style.display = 'flex';
+        const toCall = me ? Math.max(0, st.currentBet - me.bet) : 0;
+        const canRaise = me && me.chips > toCall;
+        const minRaiseTo = me ? Math.min(me.bet + me.chips, st.currentBet === 0 ? st.bb : st.currentBet + st.minRaise) : st.bb;
+        const maxRaiseTo = me ? me.bet + me.chips : st.bb;
+
+        actionRow.innerHTML = `
+          <button class="act-btn btn-fold" id="btnFold" type="button" ${!isMyTurn ? 'disabled' : ''}>다이<span class="act-sub">Fold</span></button>
+          <button class="act-btn btn-call" id="btnCall" type="button" ${!isMyTurn ? 'disabled' : ''}>
+            ${toCall === 0 ? '체크' : (me && toCall >= me.chips ? '콜 올인' : '콜')}
+            <span class="act-sub">${toCall === 0 ? 'Check' : Math.min(toCall, me ? me.chips : 0).toLocaleString()}</span>
+          </button>
+          <button class="act-btn btn-raise" id="btnRaise" type="button" ${!isMyTurn || !canRaise ? 'disabled' : ''}>
+            ${st.currentBet === 0 ? '베팅' : '레이즈'}
+            <span class="act-sub" id="raiseSub">${minRaiseTo.toLocaleString()}</span>
+          </button>
+        `;
+
+        const slider = document.getElementById('raiseSlider');
+        const raiseVal = document.getElementById('raiseVal');
+        slider.min = minRaiseTo; slider.max = Math.max(minRaiseTo, maxRaiseTo); slider.step = 10; slider.value = minRaiseTo;
+        slider.disabled = !isMyTurn || !canRaise;
+        raiseVal.textContent = minRaiseTo.toLocaleString();
+
+        const sync = (val) => {
+          const c = Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round(val / 10) * 10 || minRaiseTo));
+          slider.value = c; raiseVal.textContent = c.toLocaleString();
+          const sub = document.getElementById('raiseSub'); if (sub) sub.textContent = c.toLocaleString();
+        };
+        slider.oninput = (e) => sync(Number(e.target.value));
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.disabled = !isMyTurn || !canRaise;
+          btn.onclick = () => {
+            const pr = btn.dataset.preset;
+            if (pr === 'min') sync(minRaiseTo);
+            else if (pr === 'half') sync(Math.max(minRaiseTo, Math.floor(st.pot / 2) + st.currentBet));
+            else if (pr === 'pot') sync(Math.max(minRaiseTo, st.pot + st.currentBet));
+            else if (pr === 'allin') sync(maxRaiseTo);
+          };
+        });
+
+        document.getElementById('btnFold').onclick = handlers.onFold;
+        document.getElementById('btnCall').onclick = handlers.onCall;
+        document.getElementById('btnRaise').onclick = () => handlers.onRaise(Number(slider.value));
+      }
+
+      // 탭 전환
+      document.getElementById('tabAI').onclick = () => {
+        appMode = 'ai';
+        document.getElementById('tabAI').classList.add('active');
+        document.getElementById('tabMulti').classList.remove('active');
+        stopPolling();
+        showRoomTable();
+        document.getElementById('roomBar').style.display = 'none';
+        document.getElementById('controls').style.display = '';
+        if (aiStreet === 'idle') { aiHandCount = 0; aiStartHand(); }
+        else renderAI();
+      };
+
+      document.getElementById('tabMulti').onclick = () => {
+        appMode = 'multi';
+        document.getElementById('tabMulti').classList.add('active');
+        document.getElementById('tabAI').classList.remove('active');
+        clearTimeout(aiTimer);
+        if (roomCode && playerToken) {
+          showRoomChrome();
+          pollMulti();
+          startPolling();
+        } else {
+          showLobby();
+        }
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && appMode === 'multi' && roomCode) pollMulti();
+      });
+
+      const guideModal = document.getElementById('guideModal');
+      document.getElementById('guideBody').innerHTML = GUIDE_LIST.map(([n, d, ex]) => `
+        <div class="rank-item">
+          <div><div class="rank-name">${n}</div><div class="rank-desc">${d}</div></div>
+          <div class="rank-ex">${ex}</div>
+        </div>
+      `).join('');
+      document.getElementById('btnGuide').onclick = () => guideModal.classList.add('open');
+      document.getElementById('btnCloseGuide').onclick = () => guideModal.classList.remove('open');
+      guideModal.onclick = (e) => { if (e.target === guideModal) guideModal.classList.remove('open'); };
+
+      document.getElementById('btnReset').onclick = async () => {
+        if (appMode === 'ai') {
+          for (const p of aiPlayers) p.chips = START_CHIPS;
+          aiHandCount = 0; aiSb = 10; aiBb = 20; saveChips(START_CHIPS); aiStartHand();
+        } else {
+          await leaveRoom();
+        }
+      };
+
+      // ---------- 로비 · 초대 링크 배선 ----------
+      document.getElementById('btnCreateRoom').onclick = createRoom;
+      document.getElementById('btnJoinRoom').onclick = () => joinRoom(document.getElementById('lobbyCode').value);
+      document.getElementById('lobbyCode').addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      });
+      document.getElementById('lobbyCode').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') joinRoom(e.target.value);
+      });
+      document.getElementById('lobbyNick').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const c = document.getElementById('lobbyCode').value;
+          if (/^\d{4}$/.test(c)) joinRoom(c);
+        }
+      });
+      document.getElementById('btnCopyInvite').onclick = copyInvite;
+      document.getElementById('btnCopyInvite2').onclick = copyInvite;
+      document.getElementById('btnLeaveRoom').onclick = leaveRoom;
+
+      // ---------- 시작 ----------
+      (async function init() {
+        let roomParam = '';
+        try { roomParam = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4); } catch (_) {}
+        if (roomParam.length === 4) {
+          appMode = 'multi';
+          document.getElementById('tabMulti').classList.add('active');
+          document.getElementById('tabAI').classList.remove('active');
+          clearTimeout(aiTimer);
+          document.getElementById('lobbyCode').value = roomParam;
+          document.getElementById('lobbyNick').value = getSavedNick();
+          const resumed = await resumeRoom(roomParam);
+          if (!resumed) {
+            showLobby();
+            if (getSavedNick()) {
+              await joinRoom(roomParam); // 초대 링크 + 저장된 닉네임 → 자동 입장
+            } else {
+              document.getElementById('lobbyNick').focus();
+            }
+          }
+          return;
+        }
+        aiStartHand();
+      })();
+    })();
+  </script>
+</body>
+</html>

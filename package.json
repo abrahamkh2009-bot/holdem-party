@@ -1,0 +1,13 @@
+{
+  "name": "holdem-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent multiplayer Texas Hold'em web game (AI + friends via room code)",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name holdem-party"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
+  }
+}
