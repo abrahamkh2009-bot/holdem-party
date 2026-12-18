@@ -340,6 +340,35 @@
     .suit-btn.red { color: #f87171; }
     .suit-btn.black { color: #f8fafc; }
 
+    /* 원카드 결과 순위표 */
+    .seat-badge.rank { background: #78350f; border-color: #fbbf24; color: #fde68a; }
+    .seat-badge.rank1 { background: linear-gradient(135deg, #f5c451, #d97706); border-color: #fde68a; color: #1b1202; }
+    .hero-rank-pill {
+      display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 900;
+      background: #78350f; border: 1px solid #fbbf24; color: #fde68a; border-radius: 999px; padding: 1px 7px;
+    }
+    .hero-rank-pill.top { background: linear-gradient(135deg, #f5c451, #d97706); border-color: #fde68a; color: #1b1202; }
+    .oc-result-rows { display: flex; flex-direction: column; gap: 6px; }
+    .oc-result-row {
+      display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+    }
+    .oc-result-row.top { background: rgba(245, 196, 81, 0.14); border-color: rgba(245, 196, 81, 0.5); }
+    .oc-result-row.mine { box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.5); }
+    .oc-result-rank {
+      width: 38px; flex-shrink: 0; text-align: center; font-size: 14px; font-weight: 900;
+      color: var(--gold); font-family: 'JetBrains Mono', monospace;
+    }
+    .oc-result-rank.medal { font-size: 20px; }
+    .oc-result-main { flex: 1; min-width: 0; }
+    .oc-result-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .oc-result-meta { font-size: 11px; color: var(--text-dim); font-weight: 700; margin-top: 1px; }
+    .oc-result-score { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 900; color: #fde68a; }
+    .oc-result-score small { font-size: 10px; font-weight: 800; color: var(--text-dim); margin-left: 1px; }
+    .oc-result-note { font-size: 11px; color: var(--text-dim); font-weight: 700; text-align: center; line-height: 1.45; margin-top: 2px; }
+    .oc-result-actions { display: flex; gap: 6px; padding: 0 15px 15px; }
+    .oc-result-actions .big-btn { flex: 1; }
+
     /* ===== 인디안 포커 ===== */
     .ic-seat { min-width: 92px; }
     .ic-card-row { display: flex; justify-content: center; margin-top: 4px; }
@@ -487,6 +516,22 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="ocResultModal">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-head">
+        <span id="ocResultTitle">🏆 라운드 결과</span>
+        <button class="icon-btn" id="btnCloseOCResult" type="button">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div class="oc-result-rows" id="ocResultRows"></div>
+        <div class="oc-result-note">남은 패 점수가 낮을수록 높은 순위 · 점수가 같으면 남은 장수가 적은 쪽이 위</div>
+      </div>
+      <div class="oc-result-actions">
+        <button class="big-btn gold" id="btnOCResultNext" type="button">▶ 다음 판 시작</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import * as EG from './engine.js';
     (() => {
@@ -514,7 +559,8 @@
         ['7', '무늬를 지정해 다음 사람을 제한', '7 → ♥ 지정'],
         ['J · Q · K', 'J 점프 · Q 방향 전환 · K 한 번 더', 'J=건너뛰기'],
         ['원카드!', '손패 1장이 되면 즉시 선언! 안 하면 지적 시 +1장', '🔔 원카드!'],
-        ['파산', '16장 이상 모으면 탈락 · 덱 소진 시 바닥 카드 리셔플', '최대 16장']
+        ['파산 없음', '카드를 많이 모아도 탈락하지 않아요 · 덱이 비면 바닥 카드로 리셔플', '장수 제한 없음'],
+        ['점수 · 등수', '라운드가 끝나면 남은 패 점수 합계가 낮을수록 높은 순위 (동점이면 장수 적은 순)', '2~10=숫자 · J11 Q12 K13 · A15 · 흑백20 · 컬러30']
       ];
       const GUIDE_INDIAN = [
         ['준비', '각자 앤티 50칩을 내고 1~10 카드 1장을 이마에 꽂아요', '앤티 50'],
@@ -533,7 +579,7 @@
         },
         onecard: {
           lobbyTitle: '🎴 친구랑 같이 원카드',
-          sub: '52장 + 조커 2장 · 같은 무늬/숫자를 내고 먼저 손패를 다 비우면 승리!<br>2~4인은 7장, 5~6인은 5장으로 시작 · 최대 6명',
+          sub: '52장 + 조커 2장 · 같은 무늬/숫자를 내고 먼저 손패를 다 비우면 승리!<br>2~4인은 7장, 5~6인은 5장으로 시작 · 종료 시 남은 패 점수로 1~N등 · 최대 6명',
           create: '🏠 원카드 방 만들기',
           guideTitle: '🎴 원카드 규칙'
         },
@@ -547,6 +593,56 @@
 
       function esc(str) {
         return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      // ================== 원카드 점수 · 순위 표시 ==================
+      function rankMedal(rank) {
+        if (rank === 1) return '🥇';
+        if (rank === 2) return '🥈';
+        if (rank === 3) return '🥉';
+        return `${rank}위`;
+      }
+      function ocRankLabel(rank) {
+        return rank === 1 ? '1위' : rank === 2 ? '2위' : rank === 3 ? '3위' : `${rank}위`;
+      }
+      let ocResultKey = '';
+      function closeOCResult() {
+        const modal = document.getElementById('ocResultModal');
+        if (modal) modal.classList.remove('open');
+      }
+      function showOCResult(st, handlers) {
+        const modal = document.getElementById('ocResultModal');
+        if (!modal) return;
+        const rows = (st.rankings || []).slice().sort((a, b) => a.rank - b.rank);
+        if (st.street !== 'roundover' || !rows.length) { modal.classList.remove('open'); return; }
+        const top = rows.find(r => r.rank === 1) || rows[0];
+        const me = st.players.find(p => p.isMe) || null;
+        document.getElementById('ocResultTitle').textContent = `🏆 ${top.name} 님 1위`;
+        document.getElementById('ocResultRows').innerHTML = rows.map(r => {
+          const mine = me && r.id === me.id;
+          return `<div class="oc-result-row ${r.rank === 1 ? 'top' : ''} ${mine ? 'mine' : ''}">
+            <div class="oc-result-rank ${r.rank <= 3 ? 'medal' : ''}">${rankMedal(r.rank)}</div>
+            <div class="oc-result-main">
+              <div class="oc-result-name">${esc(r.name)}${mine ? ' <span style="color:#a7f3d0;font-size:10px;">(나)</span>' : ''}</div>
+              <div class="oc-result-meta">${ocRankLabel(r.rank)} · 남은 ${r.cards}장</div>
+            </div>
+            <div class="oc-result-score">${r.score}<small>점</small></div>
+          </div>`;
+        }).join('');
+        const key = `${st.code || 'ai'}:${st.roundCount}:${rows.map(r => r.id + ':' + r.score + ':' + r.cards).join(',')}`;
+        const nextBtn = document.getElementById('btnOCResultNext');
+        nextBtn.disabled = !(appMode === 'ai' || st.players.length >= 2);
+        nextBtn.textContent = nextBtn.disabled ? '👥 친구 1명 더 오면 시작!' : '▶ 다음 판 시작';
+        nextBtn.onclick = () => {
+          ocResultKey = key;
+          modal.classList.remove('open');
+          if (typeof handlers.onNext === 'function') handlers.onNext();
+        };
+        document.getElementById('btnCloseOCResult').onclick = () => {
+          ocResultKey = key;
+          modal.classList.remove('open');
+        };
+        if (key !== ocResultKey) { ocResultKey = key; modal.classList.add('open'); }
       }
 
       function evaluate5(cards) {
@@ -1230,6 +1326,7 @@
 
       // ================== 공통 테이블 렌더 ==================
       function renderTable(st, handlers) {
+        closeOCResult();
         document.getElementById('blindBadge').textContent = `${st.sb} / ${st.bb}${st.handCount ? ' · #' + st.handCount : ''}`;
         document.getElementById('potLabel').textContent = 'POT';
         document.getElementById('heroCards').className = 'hero-cards';
@@ -1410,6 +1507,7 @@
       // ================== 원카드 렌더 ==================
       const OC_SUIT_SYM_CLIENT = { s: '♠', h: '♥', d: '♦', c: '♣' };
       function renderOneCard(st, handlers) {
+        if (st.street !== 'roundover') closeOCResult();
         document.getElementById('blindBadge').textContent = `🎴 ${st.roundCount || 0}판`;
         document.getElementById('potLabel').textContent = '덱';
         document.getElementById('potAmount').textContent = st.deckCount || 0;
@@ -1425,6 +1523,10 @@
           const isTurn = st.street === 'playing' && st.currentTurnId === p.id;
           const isWin = winIds.includes(p.id);
           const pend = st.oneCardPending === p.id;
+          const showRank = st.street === 'roundover' && p.rank != null;
+          const rankBadge = showRank
+            ? `<div class="seat-badge ${p.rank === 1 ? 'rank1' : 'rank'}">${rankMedal(p.rank)} ${p.score}점</div>`
+            : '';
           const fan = Math.min(p.handCount || 0, 5);
           const cardsHtml = fan > 0
             ? Array.from({ length: fan }).map(() => `<div class="card back mini"></div>`).join('')
@@ -1438,7 +1540,7 @@
               </div>
               <div class="seat-chips">🂠 ${p.handCount || 0}장${p.declared && p.handCount === 1 ? ' · 🔔' : ''}</div>
               <div class="seat-cards">${cardsHtml}</div>
-              ${p.out ? `<div class="seat-badge fold">파산 탈락</div>` : pend ? `<div class="seat-badge warn">원카드 미선언!</div>` : (p.badge ? `<div class="seat-badge ${esc(p.badgeType || '')}">${esc(p.badge)}</div>` : '')}
+              ${rankBadge || (p.out ? `<div class="seat-badge fold">나감</div>` : pend ? `<div class="seat-badge warn">원카드 미선언!</div>` : (p.badge ? `<div class="seat-badge ${esc(p.badgeType || '')}">${esc(p.badge)}</div>` : ''))}
             </div>`;
         }).join('');
         if (amHost) oppRow.querySelectorAll('[data-kick]').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); kickPlayer(btn.dataset.kick); }; });
@@ -1485,13 +1587,16 @@
         const isMyTurn = st.street === 'playing' && st.currentTurnId === me.id && !me.out;
         const isWin = winIds.includes(me.id);
         heroSeat.className = `hero-info ${isMyTurn ? 'active-turn' : ''} ${isWin ? 'winner' : ''} ${me.out ? 'folded' : ''}`;
+        const myRank = st.street === 'roundover' && me.rank != null
+          ? `<div class="hero-rank-pill ${me.rank === 1 ? 'top' : ''}">${rankMedal(me.rank)} ${ocRankLabel(me.rank)} · ${me.score}점</div>`
+          : '';
         heroSeat.innerHTML = `
           <div class="seat-head">
             <span class="seat-name">${esc(me.name)}</span>
             ${st.dealerId === me.id ? '<span class="dealer-chip">S</span>' : ''}
           </div>
           <div class="seat-chips">🂠 ${me.handCount || 0}장</div>
-          ${me.out ? `<div class="seat-badge fold">파산 탈락</div>` : (me.badge ? `<div class="seat-badge ${esc(me.badgeType || '')}">${esc(me.badge)}</div>` : '')}
+          ${myRank || (me.out ? `<div class="seat-badge fold">나감</div>` : (me.badge ? `<div class="seat-badge ${esc(me.badgeType || '')}">${esc(me.badge)}</div>` : ''))}
         `;
 
         const hand = me.hand || [];
@@ -1520,8 +1625,12 @@
         });
 
         if (st.street === 'lobby') rankEl.textContent = '대기 중';
-        else if (st.street === 'roundover') rankEl.textContent = isWin ? '🏆 승리!' : '라운드 종료';
-        else if (me.out) rankEl.textContent = '파산 탈락 — 다음 판에 다시!';
+        else if (st.street === 'roundover') {
+          rankEl.textContent = me.rank != null
+            ? `${rankMedal(me.rank)} ${ocRankLabel(me.rank)} · 남은 ${me.handCount || 0}장 ${me.score}점`
+            : (isWin ? '🏆 승리!' : '라운드 종료');
+        }
+        else if (me.out) rankEl.textContent = '나갔어요 — 다음 판에 다시!';
         else if (isMyTurn && st.pendingAttack > 0) rankEl.textContent = `⚔️ 공격 +${st.pendingAttack} — 방어 카드를 내거나 받으세요`;
         else if (isMyTurn && !playable.some(Boolean)) rankEl.textContent = '낼 카드가 없어요 — 1장 뽑기';
         else if (isMyTurn) rankEl.textContent = '내 차례 — 낼 카드를 탭하세요';
@@ -1538,6 +1647,7 @@
             </button>`;
           const nb = document.getElementById('btnNext');
           if (nb) nb.onclick = handlers.onNext;
+          showOCResult(st, handlers);
           return;
         }
 
@@ -1593,18 +1703,24 @@
       function ocViewForAI() {
         const st = ocState;
         const top = st.discard && st.discard.length ? st.discard[st.discard.length - 1] : null;
+        const rk = st.street === 'roundover' && Array.isArray(st.rankings) ? st.rankings : [];
+        const rkById = new Map(rk.map(r => [r.id, r]));
         return {
           game: 'onecard', street: st.street, roundCount: st.roundCount, direction: st.direction,
           chosenSuit: st.chosenSuit, pendingAttack: st.pendingAttack, attackLevel: st.attackLevel,
           oneCardPending: st.oneCardPending, oneCardAt: st.oneCardAt,
           deckCount: st.deck.length, topCard: top, winners: st.winners, currentTurnId: st.currentTurn,
-          dealerId: st.dealerId, banner: st.banner,
-          players: st.players.map(p => ({
-            id: p.id, name: p.name, isMe: p.id === 'you', isHost: false,
-            handCount: p.hand.length,
-            hand: p.id === 'you' ? p.hand : p.hand.map(() => ({ hidden: true })),
-            out: p.out, declared: p.declared, badge: p.badge, badgeType: p.badgeType
-          }))
+          dealerId: st.dealerId, banner: st.banner, rankings: rk,
+          players: st.players.map(p => {
+            const r = rkById.get(p.id) || null;
+            return {
+              id: p.id, name: p.name, isMe: p.id === 'you', isHost: false,
+              handCount: p.hand.length,
+              hand: p.id === 'you' ? p.hand : p.hand.map(() => ({ hidden: true })),
+              out: p.out, declared: p.declared, badge: p.badge, badgeType: p.badgeType,
+              rank: r ? r.rank : null, score: r ? r.score : null
+            };
+          })
         };
       }
       function aiOcRender() {
@@ -1679,6 +1795,7 @@
 
       // ================== 인디안 포커 렌더 ==================
       function renderIndian(st, handlers) {
+        closeOCResult();
         document.getElementById('blindBadge').textContent = `앤티 ${st.ante || 50}`;
         document.getElementById('potLabel').textContent = 'POT';
         document.getElementById('potAmount').textContent = (st.pot || 0).toLocaleString();

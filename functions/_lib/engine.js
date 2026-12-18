@@ -5,7 +5,8 @@
 
 export const OC_SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
 export const OC_RANK_LABEL = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
-export const OC_MAX_HAND = 16; // 16장 이상 보유 시 파산 탈락
+// 파산(장수 초과 탈락) 규칙 없음: 손패가 몇 장이든 탈락하지 않고 계속 플레이한다.
+// 덱이 바닥나면 버린 카드 더미를 리셔플해 계속 뽑는다(ocDrawFrom).
 
 export const IC_ANTE = 50;
 export const IC_START = 1000;
@@ -34,6 +35,47 @@ export function ocDeck() {
 }
 
 export function ocIsJoker(c) { return !!c && (c.s === 'jb' || c.s === 'jc'); }
+
+// 카드 점수: 2~10 = 숫자, J=11, Q=12, K=13, A=15, 흑백조커=20, 컬러조커=30
+export function ocCardPoints(c) {
+  if (!c) return 0;
+  if (c.s === 'jb') return 20;
+  if (c.s === 'jc') return 30;
+  if (c.r === 14) return 15;
+  if (c.r === 11 || c.r === 12 || c.r === 13) return c.r;
+  return c.r >= 2 && c.r <= 10 ? c.r : 0;
+}
+
+// 손패 점수 합계
+export function ocHandPoints(hand) {
+  let sum = 0;
+  for (const c of hand || []) sum += ocCardPoints(c);
+  return sum;
+}
+
+// 라운드 결과 순위: 점수 낮은 순(1등) → 동점이면 남은 장수 적은 순 → 같으면 공동 등수
+export function ocRankings(st) {
+  const winIds = st.winners || [];
+  const rows = st.players
+    .filter((p) => !p.leaveAfterRound)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      cards: (p.hand || []).length,
+      score: ocHandPoints(p.hand),
+      out: !!p.out,
+      winner: winIds.includes(p.id),
+    }));
+  rows.sort((a, b) => a.score - b.score || a.cards - b.cards || a.name.localeCompare(b.name));
+  let rank = 0;
+  let prev = null;
+  rows.forEach((row, i) => {
+    if (!prev || row.score !== prev.score || row.cards !== prev.cards) rank = i + 1;
+    row.rank = rank;
+    prev = row;
+  });
+  return rows;
+}
 
 // 공격 수치: 2:+2, A:+3, ♠A:+5, 흑백조커:+5, 컬러조커:+7
 export function ocAttack(c) {
@@ -104,7 +146,7 @@ function ocAdvanceBy(st, fromIdx, steps) {
   return act[((pos + dir * steps) % len + len) % len];
 }
 
-function ocEndRound(st, winnerId) {
+function ocEndRound(st, winnerId, bannerOverride) {
   st.street = 'roundover';
   st.currentTurn = null;
   st.pendingAttack = 0;
@@ -113,8 +155,28 @@ function ocEndRound(st, winnerId) {
   st.chosenSuit = null;
   st.winners = winnerId ? [winnerId] : [];
   const w = st.players.find((p) => p.id === winnerId);
-  st.banner = w ? `🏆 ${w.name} 님 승리!` : '라운드 종료';
+  st.banner = bannerOverride || (w ? `🏆 ${w.name} 님 승리!` : '라운드 종료');
+  // 남은 패 점수로 1~N위 산정 (점수 낮을수록 상위, 동점이면 장수 적은 순)
+  st.rankings = ocRankings(st);
+  if (!winnerId && st.rankings.length) {
+    // 승자 없이 종료(카드 소진)된 경우 1위를 라운드 승자로 표시
+    st.winners = st.rankings.filter((r) => r.rank === 1).map((r) => r.id);
+    for (const r of st.rankings) r.winner = st.winners.includes(r.id);
+  }
   st.players = st.players.filter((p) => !p.leaveAfterRound);
+}
+
+// 뽑을 수 있는 카드 수(덱 + 바닥 더미, 단 맨 위 카드는 제외)
+function ocCardsToDraw(st) {
+  return (st.deck || []).length + Math.max(0, (st.discard || []).length - 1);
+}
+
+// 덱·바닥이 모두 마르면 더 이상 뽑을 카드가 없으므로 라운드를 끝내고 남은 패 점수로 순위를 매긴다.
+function ocEndIfNoCards(st) {
+  if (st.street !== 'playing') return false;
+  if (ocCardsToDraw(st) > 0) return false;
+  ocEndRound(st, null, '🂠 뽑을 카드가 없어 라운드 종료 — 남은 패 점수로 순위를 정했어요');
+  return true;
 }
 
 export function ocStartRound(st, rng = Math.random) {
@@ -144,6 +206,7 @@ export function ocStartRound(st, rng = Math.random) {
   st.oneCardPending = null;
   st.oneCardAt = 0;
   st.winners = [];
+  st.rankings = [];
   st.street = 'playing';
   st.currentTurn = st.dealerId;
   st.banner = `${st.players[starterIdx].name} 님부터 시작! 카드를 내세요`;
@@ -206,26 +269,8 @@ export function ocPlay(st, playerId, cardId, suit, rng = Math.random) {
   else if (steps === 0) st.banner = `${np.name} 님 한 번 더! (K)`;
   else st.banner = `${np.name} 님 차례`;
   if (p.hand.length === 1) st.banner += ` · ${p.name} 원카드! 버튼을 누르세요`;
+  if (ocEndIfNoCards(st)) return { ok: true };
   return { ok: true };
-}
-
-function ocBustOrContinue(st, p, idx) {
-  if (p.hand.length >= OC_MAX_HAND) {
-    p.out = true;
-    p.badge = `파산 탈락 (${p.hand.length}장)`;
-    p.badgeType = 'fold';
-    const alive = st.players.filter((q) => !q.out);
-    if (alive.length <= 1) {
-      ocEndRound(st, alive[0] ? alive[0].id : null);
-      if (alive[0]) st.banner = `💥 ${p.name} 파산 탈락! 🏆 ${alive[0].name} 님 승리!`;
-      return true;
-    }
-    const ni = ocAdvanceBy(st, idx, 1);
-    st.currentTurn = st.players[ni].id;
-    st.banner = `💥 ${p.name}님이 ${p.hand.length}장이 되어 파산 탈락! ${st.players[ni].name} 님 차례`;
-    return true;
-  }
-  return false;
 }
 
 export function ocTake(st, playerId, rng = Math.random) {
@@ -244,10 +289,10 @@ export function ocTake(st, playerId, rng = Math.random) {
   p.declared = false;
   p.badge = `+${drawn.length}장 받음`;
   p.badgeType = 'draw';
-  if (ocBustOrContinue(st, p, idx)) return { ok: true };
   const ni = ocAdvanceBy(st, idx, 1);
   st.currentTurn = st.players[ni].id;
-  st.banner = `${p.name}님이 ${drawn.length}장 받음 — ${st.players[ni].name} 님 차례`;
+  st.banner = `${p.name}님이 ${drawn.length}장 받음 (${p.hand.length}장) — ${st.players[ni].name} 님 차례`;
+  if (ocEndIfNoCards(st)) return { ok: true };
   return { ok: true };
 }
 
@@ -260,6 +305,7 @@ export function ocDrawOne(st, playerId, rng = Math.random) {
   if (!p || p.out) return { error: 'CANNOT_ACT', message: '행동할 수 없습니다' };
   const drawn = ocDrawFrom(st, 1, rng);
   if (!drawn.length) {
+    if (ocEndIfNoCards(st)) return { ok: true };
     const ni = ocAdvanceBy(st, idx, 1);
     st.currentTurn = st.players[ni].id;
     st.banner = `덱이 비었어요 — ${st.players[ni].name} 님 차례`;
@@ -270,10 +316,10 @@ export function ocDrawOne(st, playerId, rng = Math.random) {
   p.declared = false;
   p.badge = '+1장 뽑음';
   p.badgeType = 'draw';
-  if (ocBustOrContinue(st, p, idx)) return { ok: true };
   const ni = ocAdvanceBy(st, idx, 1);
   st.currentTurn = st.players[ni].id;
-  st.banner = `${p.name}님이 1장 뽑음 — ${st.players[ni].name} 님 차례`;
+  st.banner = `${p.name}님이 1장 뽑음 (${p.hand.length}장) — ${st.players[ni].name} 님 차례`;
+  if (ocEndIfNoCards(st)) return { ok: true };
   return { ok: true };
 }
 

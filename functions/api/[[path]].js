@@ -507,9 +507,14 @@ function sanitize(st, me) {
 }
 
 function sanitizeOneCard(st, me) {
+  // 라운드 종료 시에만 점수·순위를 내려준다(진행 중에는 남은 패 정보 노출 방지)
+  const showResult = st.street === 'roundover';
+  const rankings = showResult && Array.isArray(st.rankings) ? st.rankings : [];
+  const rkById = new Map(rankings.map((r) => [r.id, r]));
   const players = st.players.map((p) => {
     const isMe = !!me && p.id === me.id;
     const hand = p.hand || [];
+    const rk = rkById.get(p.id) || null;
     return {
       id: p.id,
       name: p.name,
@@ -522,6 +527,8 @@ function sanitizeOneCard(st, me) {
       declared: !!p.declared,
       badge: p.badge || '',
       badgeType: p.badgeType || '',
+      rank: rk ? rk.rank : null,
+      score: rk ? rk.score : null,
     };
   });
   const top = st.discard && st.discard.length ? st.discard[st.discard.length - 1] : null;
@@ -543,6 +550,7 @@ function sanitizeOneCard(st, me) {
     street: st.street,
     roundCount: st.roundCount || 0,
     winners: st.winners || [],
+    rankings,
     locked: !!st.locked,
     banner: st.banner || '',
   };

@@ -83,6 +83,7 @@ try {
   ok((await pageA.textContent('#statusBanner')).length > 0, 'AI onecard: live status banner shown');
   if (ocRoundEnded) {
     await pageA.screenshot({ path: `${SHOTS}/e2e2_03_ai_onecard_roundover.png` });
+    if (await pageA.locator('#ocResultModal.open').count()) { await pageA.click('#btnCloseOCResult'); await sleep(250); }
     await pageA.click('#btnNext');
     await sleep(600);
     ok(await pageA.locator('.hand-card-wrap').count() === 7, 'AI onecard: next round deals a fresh 7-card hand');
@@ -205,6 +206,10 @@ try {
   ok(moved >= 2, `onecard multi: both sides progressed (${moved} moves)`);
   ok(await pageA.locator('#statusBanner').textContent().then((t) => t.length > 0), 'onecard multi: status banner updated');
   // leave room A (closes room for A; B gets invalid token → lobby)
+  for (const pg of [pageA, pageB]) {
+    if (await pg.locator('#suitModal.open').count()) { await pg.click('#btnCloseSuit'); await sleep(200); }
+    if (await pg.locator('#ocResultModal.open').count()) { await pg.click('#btnCloseOCResult'); await sleep(200); }
+  }
   await pageA.click('#btnLeaveRoom');
   ok(await waitFn(pageA, () => document.getElementById('lobbyScreen').classList.contains('open'), null, 8000), 'A left onecard room to lobby');
   await pageB.click('#btnLeaveRoom').catch(() => {});
