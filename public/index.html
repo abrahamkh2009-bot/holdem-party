@@ -603,7 +603,8 @@
         return `${rank}위`;
       }
       function ocRankLabel(rank) {
-        return rank === 1 ? '1위' : rank === 2 ? '2위' : rank === 3 ? '3위' : `${rank}위`;
+        if (rank == null) return '';
+        return rank <= 3 ? `${rankMedal(rank)} ${rank}위` : `${rank}위`;
       }
       let ocResultKey = '';
       function closeOCResult() {
@@ -624,7 +625,7 @@
             <div class="oc-result-rank ${r.rank <= 3 ? 'medal' : ''}">${rankMedal(r.rank)}</div>
             <div class="oc-result-main">
               <div class="oc-result-name">${esc(r.name)}${mine ? ' <span style="color:#a7f3d0;font-size:10px;">(나)</span>' : ''}</div>
-              <div class="oc-result-meta">${ocRankLabel(r.rank)} · 남은 ${r.cards}장</div>
+              <div class="oc-result-meta">남은 ${r.cards}장</div>
             </div>
             <div class="oc-result-score">${r.score}<small>점</small></div>
           </div>`;
@@ -1588,7 +1589,7 @@
         const isWin = winIds.includes(me.id);
         heroSeat.className = `hero-info ${isMyTurn ? 'active-turn' : ''} ${isWin ? 'winner' : ''} ${me.out ? 'folded' : ''}`;
         const myRank = st.street === 'roundover' && me.rank != null
-          ? `<div class="hero-rank-pill ${me.rank === 1 ? 'top' : ''}">${rankMedal(me.rank)} ${ocRankLabel(me.rank)} · ${me.score}점</div>`
+          ? `<div class="hero-rank-pill ${me.rank === 1 ? 'top' : ''}">${ocRankLabel(me.rank)} · ${me.score}점</div>`
           : '';
         heroSeat.innerHTML = `
           <div class="seat-head">
@@ -1627,7 +1628,7 @@
         if (st.street === 'lobby') rankEl.textContent = '대기 중';
         else if (st.street === 'roundover') {
           rankEl.textContent = me.rank != null
-            ? `${rankMedal(me.rank)} ${ocRankLabel(me.rank)} · 남은 ${me.handCount || 0}장 ${me.score}점`
+            ? `${ocRankLabel(me.rank)} · 남은 ${me.handCount || 0}장 ${me.score}점`
             : (isWin ? '🏆 승리!' : '라운드 종료');
         }
         else if (me.out) rankEl.textContent = '나갔어요 — 다음 판에 다시!';

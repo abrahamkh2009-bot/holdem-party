@@ -35,6 +35,18 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
 try {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 880 } });
   const page = await ctx.newPage();
+  // AI 게임을 결정적으로 재현 (같은 시드 → 같은 판)
+  const SEED = +(process.env.SEED || 1);
+  await page.addInitScript((seed) => {
+    let q = seed >>> 0;
+    Math.random = () => {
+      q = (q + 0x6D2B79F5) >>> 0;
+      let t = q;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }, SEED);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -56,7 +68,7 @@ try {
 
   // 라운드 끝까지 진행 (모달이 뜰 때까지)
   let steps = 0, maxHand = 0, sawBustBadge = false;
-  while (steps++ < 700) {
+  while (steps++ < 900) {
     if (await page.locator('#ocResultModal.open').count()) break;
     const hands = await page.$$eval('.oc-seat .seat-chips, #heroSeat .seat-chips', (els) => els.map((e) => +(e.textContent.match(/(\d+)장/) || [0, 0])[1]));
     maxHand = Math.max(maxHand, ...hands);
@@ -76,7 +88,8 @@ try {
     top: e.classList.contains('top'),
   })));
   ok(rows.length === 4, `순위표에 4명 모두 표시 (${rows.length})`);
-  ok(rows[0].rank === '🥇' && rows[0].meta.includes('1위'), '1위 행에 🥇 + 1위 표시');
+  ok(rows[0].rank === '🥇', '1위 행에 🥇 표시');
+  ok(rows.every((r) => /남은 \d+장/.test(r.meta)), '각 행에 남은 장수 표시');
   ok(rows[1].rank === '🥈' && rows[2].rank === '🥉', '2위 🥈 · 3위 🥉');
   ok(rows[0].top, '1위 행 강조');
   const scores = rows.map((r) => r.score);
@@ -91,6 +104,9 @@ try {
   ok(heroPill === 1, '내 좌석에도 등수 표시');
   const heroRankText = await page.textContent('#heroHandRank');
   ok(/위/.test(heroRankText) && /점/.test(heroRankText), `내 순위/점수 문구 표시 (${heroRankText.trim()})`);
+  ok(!/위\s*\d+위/.test(heroRankText), `순위 문구 중복 없음 (${heroRankText.trim()})`);
+  const heroPillText = (await page.locator('.hero-rank-pill').first().textContent()).trim();
+  ok(!/위\s*\d+위/.test(heroPillText), `내 좌석 배지 문구 중복 없음 (${heroPillText})`);
   await page.screenshot({ path: `${SHOTS}/rank_ai_02_result_modal.png` });
 
   // 모달 닫기 → 순위표가 유지되고 다음 판 가능

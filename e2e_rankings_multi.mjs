@@ -74,8 +74,10 @@ try {
   ok(true, '양쪽 7장 배분 · 라운드 시작');
 
   // 라운드 끝까지 진행
+  const LOOP = +(process.env.LOOP || 700);
+  const MSLEEP = +(process.env.MSLEEP || 350);
   let moves = 0, sawBust = false;
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < LOOP; i++) {
     if (await pageA.locator('#ocResultModal.open').count() && await pageB.locator('#ocResultModal.open').count()) break;
     if (await pageA.locator('.seat-badge.fold:has-text("파산")').count()) sawBust = true;
     let acted = false;
@@ -83,7 +85,7 @@ try {
       const r = await ocStep(pg);
       if (['play', 'suit', 'draw', 'take', 'declare', 'catch'].includes(r)) { moves++; acted = true; break; }
     }
-    await sleep(acted ? 900 : 400);
+    await sleep(acted ? MSLEEP : Math.min(400, MSLEEP));
   }
   ok(!sawBust, '멀티에서도 "파산 탈락" 배지 없음');
   console.log(`     moves=${moves}`);
