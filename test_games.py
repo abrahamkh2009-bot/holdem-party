@@ -8,6 +8,7 @@ def call(method, path, body=None, token=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, method=method)
     req.add_header('Content-Type', 'application/json')
+    req.add_header('User-Agent', 'holdem-party-test/1.0 (+https://holdem-party.pages.dev)')
     if token:
         req.add_header('X-Player-Token', token)
     try:
